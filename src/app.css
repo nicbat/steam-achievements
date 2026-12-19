@@ -502,7 +502,8 @@ button svg {
 /* Shared shadcn presentation: one control size and one keyboard focus contract. */
 [data-slot="button"],
 [data-slot="input"],
-[data-slot="native-select"],
+[data-slot="select-trigger"],
+[data-slot="select-item"],
 [data-slot="toggle-group-item"] {
   min-height: 44px;
 }
@@ -517,7 +518,7 @@ button svg {
   color: var(--foreground);
 }
 [data-slot="input"],
-[data-slot="native-select"] {
+[data-slot="select-trigger"] {
   color: var(--foreground);
   background: var(--background);
   border-color: var(--input);
@@ -556,7 +557,7 @@ button svg {
 }
 [data-slot="button"]:focus-visible,
 [data-slot="input"]:focus-visible,
-[data-slot="native-select"]:focus-visible {
+[data-slot="select-trigger"]:focus-visible {
   box-shadow: none;
 }
 .text-button {
@@ -708,8 +709,7 @@ button svg {
     gap: 6px;
   }
 
-  .toolbar > *,
-  .toolbar [data-slot="native-select-wrapper"] {
+  .toolbar > * {
     max-width: 100%;
     min-width: 0;
   }

@@ -9,7 +9,7 @@
   import * as Alert from "#lib/components/ui/alert/index.js";
   import * as Dialog from "#lib/components/ui/dialog/index.js";
   import * as Sheet from "#lib/components/ui/sheet/index.js";
-  import * as NativeSelect from "#lib/components/ui/native-select/index.js";
+  import * as Select from "#lib/components/ui/select/index.js";
   import * as Chart from "#lib/components/ui/chart/index.js";
   import { BarChart } from "layerchart";
   let dialogOpen = $state(false),
@@ -19,6 +19,7 @@
     { name: "Unlocked", count: 18 },
     { name: "Remaining", count: 6 },
   ];
+  let gallerySort = $state("Completion");
 </script>
 
 <svelte:head><title>UI gallery · Achievement Atlas</title></svelte:head>
@@ -73,12 +74,14 @@
         </p>
       </div>
       <div class="space-y-2">
-        <Label for="gallery-sort">Sort library</Label><NativeSelect.Root
-          id="gallery-sort"
-          ><NativeSelect.Option>Completion</NativeSelect.Option
-          ><NativeSelect.Option>Playtime</NativeSelect.Option
-          ></NativeSelect.Root
-        >
+        <Label for="gallery-sort">Sort library</Label>
+        <Select.Root type="single" bind:value={gallerySort}>
+          <Select.Trigger id="gallery-sort" class="w-full">{gallerySort}</Select.Trigger>
+          <Select.Content>
+            <Select.Item value="Completion" />
+            <Select.Item value="Playtime" />
+          </Select.Content>
+        </Select.Root>
       </div>
       <div class="space-y-2">
         <Label>Minimum global unlock rate: {threshold}%</Label><Slider

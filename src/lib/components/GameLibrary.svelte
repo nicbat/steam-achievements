@@ -8,7 +8,7 @@
   import * as Card from '#lib/components/ui/card/index.js';
   import { Progress } from '#lib/components/ui/progress/index.js';
   import * as Table from '#lib/components/ui/table/index.js';
-  import * as NativeSelect from '#lib/components/ui/native-select/index.js';
+  import * as Select from '#lib/components/ui/select/index.js';
   import { Input } from '#lib/components/ui/input/index.js';
   import { Button } from '#lib/components/ui/button/index.js';
   import type { SteamData, Game } from '../../types';
@@ -39,6 +39,12 @@
     onToggle: (item: PlanItem) => void;
     onGame: (appid: number) => void;
   } = $props();
+  const sortOptions: { value: Sort; label: string }[] = [
+    { value: 'playtime', label: 'Playtime' },
+    { value: 'completion', label: 'Completion' },
+    { value: 'name', label: 'Game name' },
+    { value: 'last', label: 'Last played' }
+  ];
   const filters: { value: Filter; label: string }[] = [
     { value: 'all', label: 'All' },
     { value: 'achievements', label: 'With achievements' },
@@ -107,21 +113,24 @@
     </div>
     <div class="field">
       <Label for="games-sort">Sort games</Label>
-      <NativeSelect.Root
-        id="games-sort"
-        aria-label="Sort games"
+      <Select.Root
+        type="single"
         value={sort}
-        onchange={(event) => {
-          sort = event.currentTarget.value as Sort;
+        onValueChange={(value) => {
+          sort = value as Sort;
           ascending = sort === 'name';
           page = 0;
         }}
-        ><NativeSelect.Option value="playtime">Playtime</NativeSelect.Option><NativeSelect.Option
-          value="completion">Completion</NativeSelect.Option
-        ><NativeSelect.Option value="name">Game name</NativeSelect.Option><NativeSelect.Option
-          value="last">Last played</NativeSelect.Option
-        ></NativeSelect.Root
       >
+        <Select.Trigger id="games-sort" aria-label="Sort games" class="w-full">
+          {sortOptions.find((o) => o.value === sort)?.label}
+        </Select.Trigger>
+        <Select.Content>
+          {#each sortOptions as option (option.value)}
+            <Select.Item value={option.value} label={option.label} />
+          {/each}
+        </Select.Content>
+      </Select.Root>
     </div>
     <Button
       variant="outline"

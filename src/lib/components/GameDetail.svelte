@@ -3,7 +3,7 @@
   import { Label } from '#lib/components/ui/label/index.js';
   import * as Dialog from '#lib/components/ui/dialog/index.js';
   import { Badge } from '#lib/components/ui/badge/index.js';
-  import * as NativeSelect from '#lib/components/ui/native-select/index.js';
+  import * as Select from '#lib/components/ui/select/index.js';
   import { Input } from '#lib/components/ui/input/index.js';
   import { Button } from '#lib/components/ui/button/index.js';
   import * as Tooltip from '#lib/components/ui/tooltip/index.js';
@@ -31,6 +31,11 @@
   let closeButton = $state<HTMLElement | null>(null);
   let query = $state('');
   let status = $state('all');
+  const statusOptions = [
+    { value: 'all', label: 'All achievements' },
+    { value: 'locked', label: 'Locked' },
+    { value: 'unlocked', label: 'Unlocked' }
+  ];
   let page = $state(0);
   $effect(() => {
     game?.appid;
@@ -143,15 +148,20 @@
           />
         </div>
         <div class="field">
-          <Label for="game-achievement-status">Achievement status</Label><NativeSelect.Root
-            id="game-achievement-status"
-            aria-label="Achievement status"
-            bind:value={status}
-            ><NativeSelect.Option value="all">All achievements</NativeSelect.Option
-            ><NativeSelect.Option value="locked">Locked</NativeSelect.Option><NativeSelect.Option
-              value="unlocked">Unlocked</NativeSelect.Option
-            ></NativeSelect.Root
-          >
+          <Label for="game-achievement-status">Achievement status</Label><Select.Root type="single" bind:value={status}>
+            <Select.Trigger
+              id="game-achievement-status"
+              aria-label="Achievement status"
+              class="w-full"
+            >
+              {statusOptions.find((o) => o.value === status)?.label}
+            </Select.Trigger>
+            <Select.Content>
+              {#each statusOptions as option (option.value)}
+                <Select.Item value={option.value} label={option.label} />
+              {/each}
+            </Select.Content>
+          </Select.Root>
         </div>
       </div>
       <div class="achievements">

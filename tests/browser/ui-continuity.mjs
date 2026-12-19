@@ -12,6 +12,8 @@ async function nav(label) {
   assert.equal(await p.locator('#view-title').evaluate(e=>e===document.activeElement),true);
 }
 try {
+  // shadcn Select: open the trigger, then pick the option.
+  const choose = async (label, option) => { await p.getByLabel(label, { exact: true }).click(); await p.getByRole('option', { name: option, exact: true }).click(); };
   await p.goto('/');
   await p.keyboard.press('Tab');
   const skip=p.getByRole('link',{name:'Skip to content'});
@@ -25,11 +27,11 @@ try {
   assert.equal(await p.getByRole('button',{name:'Use my profile',exact:true}).evaluate(e=>getComputedStyle(e).transitionDuration),'0s');
   await nav('Library');
   await p.getByLabel('Search games',{exact:true}).fill('Portal');
-  await p.getByLabel('Sort games',{exact:true}).selectOption('name');
+  await choose('Sort games','Game name');
   await p.getByRole('button',{name:'Sort descending',exact:true}).click();
   await nav('Overview'); await nav('Library');
   assert.equal(await p.getByLabel('Search games',{exact:true}).inputValue(),'Portal');
-  assert.equal(await p.getByLabel('Sort games',{exact:true}).inputValue(),'name');
+  assert.equal((await p.getByLabel('Sort games',{exact:true}).innerText()).trim(),'Game name');
   await p.getByRole('button',{name:'Sort ascending',exact:true}).waitFor();
   await p.getByRole('button',{name:'Portal 2',exact:true}).click();
   await p.getByRole('dialog').waitFor();
@@ -42,10 +44,10 @@ try {
   await nav('Overview');await nav('Library');await p.getByText('Page 2 of 5',{exact:true}).waitFor();
   await nav('Achievements');
   await p.getByLabel('Search achievements, descriptions, or games',{exact:true}).fill('Portal');
-  await p.getByLabel('Sort achievements',{exact:true}).selectOption('game');
+  await choose('Sort achievements','Game');
   await nav('My plan');await nav('Achievements');
   assert.equal(await p.getByLabel('Search achievements, descriptions, or games',{exact:true}).inputValue(),'Portal');
-  assert.equal(await p.getByLabel('Sort achievements',{exact:true}).inputValue(),'game');
+  assert.equal((await p.getByLabel('Sort achievements',{exact:true}).innerText()).trim(),'Game');
   for (const width of [390,320]) {
     await p.setViewportSize({width,height:900});
     await nav('Library'); await p.getByLabel('Search games',{exact:true}).fill('Portal 2');

@@ -7,7 +7,7 @@
   import { Label } from '#lib/components/ui/label/index.js';
   import * as Card from '#lib/components/ui/card/index.js';
   import * as Table from '#lib/components/ui/table/index.js';
-  import * as NativeSelect from '#lib/components/ui/native-select/index.js';
+  import * as Select from '#lib/components/ui/select/index.js';
   import { Input } from '#lib/components/ui/input/index.js';
   import { Button } from '#lib/components/ui/button/index.js';
   import type { SteamData } from '../../types';
@@ -101,6 +101,13 @@
       ascending = false;
     }
   }
+  const sortOptions: { value: Sort; label: string }[] = [
+    { value: 'rarity', label: 'Global unlock rate' },
+    { value: 'impact', label: 'Completion impact' },
+    { value: 'name', label: 'Achievement name' },
+    { value: 'game', label: 'Game' },
+    { value: 'date', label: 'Unlock date' }
+  ];
 </script>
 
 <Card.Root layout="padded" class="achievement-explorer">
@@ -123,23 +130,24 @@
     </div>
     <div class="field">
       <Label for="achievements-sort">Sort achievements</Label>
-      <NativeSelect.Root
-        id="achievements-sort"
-        aria-label="Sort achievements"
+      <Select.Root
+        type="single"
         value={sort}
-        onchange={(event) => {
-          sort = event.currentTarget.value as Sort;
+        onValueChange={(value) => {
+          sort = value as Sort;
           ascending = sort === 'name' || sort === 'game';
           page = 0;
         }}
       >
-        <NativeSelect.Option value="rarity">Global unlock rate</NativeSelect.Option
-        ><NativeSelect.Option value="impact">Completion impact</NativeSelect.Option
-        ><NativeSelect.Option value="name">Achievement name</NativeSelect.Option
-        ><NativeSelect.Option value="game">Game</NativeSelect.Option><NativeSelect.Option
-          value="date">Unlock date</NativeSelect.Option
-        >
-      </NativeSelect.Root>
+        <Select.Trigger id="achievements-sort" aria-label="Sort achievements" class="w-full">
+          {sortOptions.find((o) => o.value === sort)?.label}
+        </Select.Trigger>
+        <Select.Content>
+          {#each sortOptions as option (option.value)}
+            <Select.Item value={option.value} label={option.label} />
+          {/each}
+        </Select.Content>
+      </Select.Root>
     </div>
     <Button
       variant="outline"
