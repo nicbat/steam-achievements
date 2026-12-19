@@ -132,7 +132,7 @@
 
     <Card.Root>
       <Card.Header>
-        <Card.Title><h2>Game focus by month</h2></Card.Title>
+        <Card.Title><h2>Top game each month</h2></Card.Title>
         <Card.Description
           >The game with the most unlocks in each of your last {stats.focus.length} active months.</Card.Description
         >

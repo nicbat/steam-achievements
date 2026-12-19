@@ -39,17 +39,17 @@
     }
   ];
 
-  // Illustrative figures for the decorative preview, not the user's data.
+  // Figures from the sample library behind "Explore the live demo", so the preview matches it.
   const previewTiles = [
-    { value: '32.48', label: 'Avg completion', tone: 'text-primary' },
-    { value: '7,332', label: 'Achievements', tone: 'text-gold' },
-    { value: '41', label: 'Perfect games', tone: 'text-success' },
-    { value: '1,204', label: 'Owned games', tone: '' }
+    { value: '32.93', label: 'Avg completion', tone: 'text-primary' },
+    { value: '1,353', label: 'Achievements', tone: 'text-gold' },
+    { value: '8', label: 'Perfect games', tone: 'text-success' },
+    { value: '203', label: 'Owned games', tone: '' }
   ];
   const previewRows = [
-    { name: 'The Hard Way', rate: '0.4%' },
-    { name: 'Speedrun Legend', rate: '2.1%' },
-    { name: 'Golden Berry', rate: '3.7%' }
+    { name: 'Bomb Squad', rate: '1.1%' },
+    { name: 'Plague-opoly', rate: '1.1%' },
+    { name: 'INKvinsible', rate: '1.8%' }
   ];
 </script>
 

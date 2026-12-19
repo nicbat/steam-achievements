@@ -105,7 +105,7 @@
             <Table.Row>
               <Table.Head>Game</Table.Head>
               <Table.Head class="text-right">Completion</Table.Head>
-              <Table.Head class="text-right">Left</Table.Head>
+              <Table.Head class="text-right">Achievements left</Table.Head>
               <Table.Head class="text-right">Last played</Table.Head>
               <Table.Head><span class="sr-only">Plan</span></Table.Head>
             </Table.Row>
@@ -117,7 +117,7 @@
                 <Table.Cell data-label="Completion" class="text-right tabular-nums"
                   >{row.completion}%</Table.Cell
                 >
-                <Table.Cell data-label="Left" class="text-right tabular-nums"
+                <Table.Cell data-label="Achievements left" class="text-right tabular-nums"
                   >{row.game.achievements_total - row.game.achievements_unlocked}</Table.Cell
                 >
                 <Table.Cell data-label="Last played" class="text-right"

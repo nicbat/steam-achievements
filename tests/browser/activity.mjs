@@ -32,7 +32,7 @@ try {
   await card('By hour').getByText('21:00').waitFor();
 
   // Monthly focus: newest month first, and the main game opens its details.
-  const focus = card('Game focus by month').locator('tbody tr');
+  const focus = card('Top game each month').locator('tbody tr');
   assert.equal(await focus.count(), 12);
   assert.match(await focus.first().innerText(), /July 2026[\s\S]*RV There Yet\?[\s\S]*26%[\s\S]*12 of 46/);
   await focus.first().getByRole('button', { name: 'RV There Yet?' }).click();
