@@ -162,6 +162,55 @@ small {
   gap: 24px;
 }
 
+/* Companion pages: Last two weeks, Activity and Backlog */
+.companion {
+  display: grid;
+  gap: 24px;
+}
+.companion h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+}
+.as-of {
+  margin-top: -8px;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 14px;
+}
+.tile-value {
+  font-size: 26px;
+  font-weight: 650;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.tile-detail {
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+.share {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 140px;
+}
+.share > span {
+  min-width: 4ch;
+  white-space: nowrap;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+@media (max-width: 700px) {
+  .companion .responsive-data td {
+    text-align: left;
+  }
+}
+
 /* Welcome: first visit with no library */
 .welcome {
   display: grid;

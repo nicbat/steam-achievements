@@ -18,7 +18,8 @@
     ListChecks,
     Database,
     RefreshCw,
-    CircleHelp
+    CircleHelp,
+    History
   } from '@lucide/svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import { Badge } from '#lib/components/ui/badge/index.js';
@@ -27,6 +28,7 @@
   import AppSidebar from '#lib/components/AppSidebar.svelte';
   import HowItWorks from '#lib/components/HowItWorks.svelte';
   import Welcome from '#lib/components/Welcome.svelte';
+  import RecentPlay from '#lib/components/RecentPlay.svelte';
   import { toast } from 'svelte-sonner';
   import * as Dialog from '#lib/components/ui/dialog/index.js';
   import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
@@ -121,6 +123,7 @@
   const activeGame = $derived(data?.games.find((g) => g.appid === gameId) ?? null);
   const views = [
     { id: 'overview', name: 'Overview', icon: LayoutDashboard },
+    { id: 'recent', name: 'Last two weeks', icon: History },
     { id: 'library', name: 'Library', icon: Library },
     { id: 'achievements', name: 'Achievements', icon: Trophy },
     { id: 'optimizer', name: 'Optimizer', icon: SlidersHorizontal },
@@ -690,6 +693,7 @@
               >{/if}{#if !demo && overdue}<p class="muted text-sm mb-4">
                 {overdue} games need a fresh check.
               </p>{/if}<Overview {data} {items} onGame={(id) => (gameId = id)} />
+          {:else if data && view === 'recent'}<RecentPlay {data} onGame={(id) => (gameId = id)} />
           {:else if data && view === 'library'}<GameLibrary
               bind:query={libraryState.query}
               bind:filter={libraryState.filter}
