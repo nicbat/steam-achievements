@@ -1,6 +1,6 @@
 # Current handoff
 
-Updated 2026-11-14. Start with [repository rules](../../AGENTS.md) and
+Updated 2026-12-19. Start with [repository rules](../../AGENTS.md) and
 [the contribution workflow](../../CONTRIBUTING.md). This file replaces the prior
 append-only handoff; historical migration evidence is linked from the [docs index](../README.md).
 
@@ -11,6 +11,15 @@ The inherited React-to-SvelteKit migration is checkpoint `253793e`; main still c
 the prior app at this handoff. The PR includes that baseline as well as repairs, so its
 scope is larger than a UI bugfix. Do not interpret preservation of the baseline as approval.
 Check Git before relying on these branch facts in a later session.
+
+Follow-up branches (local, not pushed at this update):
+- `chore/format-compressed-source` (from `ui/consistency-audit`): Prettier formatting of
+  the compressed source and a `.prettierrc`; no behavior change.
+- `ui/shadcn-adoption` (from the formatting branch): shadcn Sidebar, Tooltip, Sonner and
+  Select adoption, plus parity fixes against the React app on `main` — live-import
+  unavailable notice, no check-date labels for the sample, restored How it works, welcome
+  page, Overview counts/rounding note/sample banner/footer credit, per-unlock impact in the
+  game panel, and Optimizer/rarest-unlocks rebuilt from Card parts and Table.
 
 Vercel creates PR previews automatically. Production rollout has not been verified in
 this audit. Do not equate a preview, build or test pass with public-import readiness.
@@ -34,7 +43,15 @@ Repository workflow now has canonical rules, a contribution guide, a documentati
 a PR template and application CI. These describe the process; they do not enforce branch
 protection or prove all interactions correct.
 
+Evidence for `ui/shadcn-adoption` (local only, 2026-12-19): `npm run check` clean,
+101 unit tests, every mocked browser flow (each slice adds one) against a local dev
+server, and `npm run build`. Screens were inspected at 1440px and 390px. No CI run or
+preview deployment exists for it yet.
+
 ## Next work and limits
+
+0. Push `chore/format-compressed-source` and `ui/shadcn-adoption` for review when the
+   owner agrees; pushing creates Vercel previews.
 
 1. Keep this PR draft while reviewing the inherited migration and repaired interface.
 2. Continue focused acceptance checks for optimizer thresholds, plan import/export variants,

@@ -188,7 +188,11 @@ Component selection follows the [official component catalog](https://www.shadcn-
 - Element defaults live in `@layer base`; component utilities may override them.
 - Card's `layout="structured"` uses Header/Content padding; `layout="padded"` is for
   direct children. Both share 24px desktop / 16px narrow padding. Do not restore `.panel`.
-- Mobile navigation uses the labeled native selector; desktop uses shared Button variants.
+- Navigation uses the shadcn Sidebar; below 768px it opens as a sheet from the topbar
+  trigger and closes after a choice.
+- Hints use shadcn Tooltip (one provider in `+layout.svelte`), confirmations use Sonner
+  toasts, and choice lists use shadcn Select. Do not reintroduce `title=` hints, inline
+  notice boxes or native selects.
 - Responsive data rows use `.responsive-data` and cell `data-label` attributes, preserving
   one table/action tree. Screens own domain layout, not duplicate controls.
 - Domain selectors must be specific to their component; do not reintroduce global names
