@@ -51,7 +51,7 @@ test('activity finds streaks, busiest days, weekday/hour patterns and monthly fo
   assert.equal(a.last30Days, 5);
   assert.equal(a.activeDays, 5);
   assert.deepEqual(a.longestStreak, { days: 3, start: '2026-07-01', end: '2026-07-03' });
-  assert.deepEqual(a.busiestDays[0], { day: '2026-07-03', count: 3, topGame: 'Alpha' });
+  assert.deepEqual(a.busiestDays[0], { day: '2026-07-03', count: 3, topGame: 'Alpha', topAppid: 1 });
   // 2026-07-01 is a Wednesday; weekdays are Monday first.
   assert.equal(a.weekdays[2], 1);
   assert.equal(a.weekdays.reduce((s, n) => s + n), 7);

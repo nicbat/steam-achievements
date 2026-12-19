@@ -19,7 +19,8 @@
     Database,
     RefreshCw,
     CircleHelp,
-    History
+    History,
+    CalendarDays
   } from '@lucide/svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import { Badge } from '#lib/components/ui/badge/index.js';
@@ -126,6 +127,7 @@
     { id: 'recent', name: 'Last two weeks', icon: History },
     { id: 'library', name: 'Library', icon: Library },
     { id: 'achievements', name: 'Achievements', icon: Trophy },
+    { id: 'activity', name: 'Activity', icon: CalendarDays },
     { id: 'optimizer', name: 'Optimizer', icon: SlidersHorizontal },
     { id: 'trends', name: 'Trends', icon: ChartNoAxesCombined },
     { id: 'plan', name: 'My plan', icon: ListChecks },
@@ -145,6 +147,7 @@
     views.filter((v) => data || ['import', 'data', 'about'].includes(v.id))
   );
   const trends = () => import('#lib/components/Trends.svelte');
+  const activityPage = () => import('#lib/components/Activity.svelte');
   const overdue = $derived(
     data?.games.filter((g) => {
       const f = effective.freshness[data!.steamid64]?.[g.appid];
@@ -739,6 +742,15 @@
                 onGame={(id) => (gameId = id)}
               />{:catch}<Alert.Root variant="destructive"
                 ><Alert.Description>Could not load charts. Reload to try again.</Alert.Description
+                ></Alert.Root
+              >{/await}
+          {:else if data && view === 'activity'}{#await activityPage()}<p class="loading">
+                Loading activity…
+              </p>{:then module}<module.default
+                {data}
+                onGame={(id) => (gameId = id)}
+              />{:catch}<Alert.Root variant="destructive"
+                ><Alert.Description>Could not load activity. Reload to try again.</Alert.Description
                 ></Alert.Root
               >{/await}
           {:else}<HowItWorks {data}

@@ -62,6 +62,7 @@ export interface BusyDay {
   day: string; // YYYY-MM-DD, local time
   count: number;
   topGame: string;
+  topAppid: number;
 }
 
 export interface MonthFocus {
@@ -130,7 +131,7 @@ function topEntry(counts: Map<string, number>): [string, number] {
   return best;
 }
 
-export function activity(data: SteamData, recentCount = 15): Activity {
+export function activity(data: SteamData, recentCount = 10): Activity {
   const events = unlockEvents(data);
   const asOf = Date.parse(data.collected_at);
   const weekdays = Array(7).fill(0);
@@ -168,11 +169,15 @@ export function activity(data: SteamData, recentCount = 15): Activity {
   }
 
   const busiestDays = [...days]
-    .map(([day, games]) => ({
-      day,
-      count: [...games.values()].reduce((a, b) => a + b, 0),
-      topGame: topEntry(games)[0]
-    }))
+    .map(([day, games]) => {
+      const topGame = topEntry(games)[0];
+      return {
+        day,
+        count: [...games.values()].reduce((a, b) => a + b, 0),
+        topGame,
+        topAppid: appids.get(topGame)!
+      };
+    })
     .sort((a, b) => b.count - a.count || b.day.localeCompare(a.day))
     .slice(0, 5);
 
