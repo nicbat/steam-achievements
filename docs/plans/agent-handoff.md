@@ -20,6 +20,10 @@ Follow-up branches (local, not pushed at this update):
   unavailable notice, no check-date labels for the sample, restored How it works, welcome
   page, Overview counts/rounding note/sample banner/footer credit, per-unlock impact in the
   game panel, and Optimizer/rarest-unlocks rebuilt from Card parts and Table.
+- `feat/companion-pages` (from `ui/shadcn-adoption`, local): Last two weeks, Activity and
+  Backlog pages, computed in `src/lib/companion.ts` from data the import already collects,
+  measured from the library's collection time. Session tracking, playtime snapshots, news
+  and friends were considered and dropped by the owner.
 
 Vercel creates PR previews automatically. Production rollout has not been verified in
 this audit. Do not equate a preview, build or test pass with public-import readiness.
@@ -51,7 +55,8 @@ preview deployment exists for it yet.
 ## Next work and limits
 
 0. Push `chore/format-compressed-source` and `ui/shadcn-adoption` for review when the
-   owner agrees; pushing creates Vercel previews.
+   owner agrees; pushing creates Vercel previews. (Both were pushed on 2026-12-19;
+   `feat/companion-pages` has not been pushed.)
 
 1. Keep this PR draft while reviewing the inherited migration and repaired interface.
 2. Continue focused acceptance checks for optimizer thresholds, plan import/export variants,
