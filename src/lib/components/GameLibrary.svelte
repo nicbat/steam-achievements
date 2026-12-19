@@ -33,7 +33,8 @@
     page?: number;
     data: SteamData;
     items: PlanItem[];
-    freshness?: Freshness[string];
+    /** Check dates per game; null when they are not tracked (the sample library). */
+    freshness?: Freshness[string] | null;
     onToggle: (item: PlanItem) => void;
     onGame: (appid: number) => void;
   } = $props();
@@ -170,19 +171,19 @@
                 class="text-button game-name"
                 onclick={() => onGame(game.appid)}
                 >{game.name} <span aria-hidden="true">↗</span></Button
-              ><small
-                class="block muted"
-                title={freshness[game.appid]?.noAchievementSchema ??
-                  freshness[game.appid]?.progressUnavailable ??
-                  freshness[game.appid]?.progress}
-                >{freshness[game.appid]?.noAchievementSchema
-                  ? `No achievement schema · Checked ${formatDate(freshness[game.appid].noAchievementSchema!)}`
-                  : freshness[game.appid]?.progressUnavailable
-                    ? `Progress unavailable · Checked ${formatDate(freshness[game.appid].progressUnavailable!)}`
-                    : freshness[game.appid]?.progress
-                      ? `Checked ${formatDate(freshness[game.appid].progress!)}${Date.now() - Date.parse(freshness[game.appid].progress!) > 7 * 86400000 ? ' · Overdue' : ''}`
-                      : 'Not checked'}</small
-              ></Table.Cell
+              >{#if freshness}<small
+                  class="block muted"
+                  title={freshness[game.appid]?.noAchievementSchema ??
+                    freshness[game.appid]?.progressUnavailable ??
+                    freshness[game.appid]?.progress}
+                  >{freshness[game.appid]?.noAchievementSchema
+                    ? `No achievement schema · Checked ${formatDate(freshness[game.appid].noAchievementSchema!)}`
+                    : freshness[game.appid]?.progressUnavailable
+                      ? `Progress unavailable · Checked ${formatDate(freshness[game.appid].progressUnavailable!)}`
+                      : freshness[game.appid]?.progress
+                        ? `Checked ${formatDate(freshness[game.appid].progress!)}${Date.now() - Date.parse(freshness[game.appid].progress!) > 7 * 86400000 ? ' · Overdue' : ''}`
+                        : 'Not checked'}</small
+                >{/if}</Table.Cell
             ><Table.Cell data-label="Playtime"
               >{hoursFromMin(game.playtime_forever_min)}h</Table.Cell
             >

@@ -679,7 +679,7 @@
               bind:page={libraryState.page}
               {data}
               {items}
-              freshness={demo ? {} : (effective.freshness[data.steamid64] ?? {})}
+              freshness={demo ? null : (effective.freshness[data.steamid64] ?? {})}
               onToggle={toggle}
               onGame={(id) => (gameId = id)}
             />
@@ -784,7 +784,7 @@
 <GameDetail
   game={activeGame}
   {items}
-  freshness={demo || !data ? {} : (effective.freshness[data.steamid64] ?? {})}
+  freshness={demo ? null : !data ? {} : (effective.freshness[data.steamid64] ?? {})}
   onToggle={toggle}
   onClose={() => (gameId = null)}
 />

@@ -18,7 +18,8 @@
   }: {
     game: Game | null;
     items: PlanItem[];
-    freshness?: Freshness[string];
+    /** Check dates per game; null when they are not tracked (the sample library). */
+    freshness?: Freshness[string] | null;
     onToggle: (item: PlanItem) => void;
     onClose: () => void;
   } = $props();
@@ -78,20 +79,22 @@
             {game.achievements_unlocked} / {game.achievements_total} unlocked · {hoursPlayed}
             hours played
           </Dialog.Description>
-          <p
-            class="muted"
-            title={freshness[game.appid]?.noAchievementSchema ??
-              freshness[game.appid]?.progressUnavailable ??
-              freshness[game.appid]?.progress}
-          >
-            {freshness[game.appid]?.noAchievementSchema
-              ? `No achievement schema · Checked ${formatDate(freshness[game.appid].noAchievementSchema!)}`
-              : freshness[game.appid]?.progressUnavailable
-                ? `Progress unavailable · Checked ${formatDate(freshness[game.appid].progressUnavailable!)}`
-                : freshness[game.appid]?.progress
-                  ? `Checked with Steam ${formatDate(freshness[game.appid].progress!)}`
-                  : 'Not checked with Steam'}
-          </p>
+          {#if freshness}
+            <p
+              class="muted"
+              title={freshness[game.appid]?.noAchievementSchema ??
+                freshness[game.appid]?.progressUnavailable ??
+                freshness[game.appid]?.progress}
+            >
+              {freshness[game.appid]?.noAchievementSchema
+                ? `No achievement schema · Checked ${formatDate(freshness[game.appid].noAchievementSchema!)}`
+                : freshness[game.appid]?.progressUnavailable
+                  ? `Progress unavailable · Checked ${formatDate(freshness[game.appid].progressUnavailable!)}`
+                  : freshness[game.appid]?.progress
+                    ? `Checked with Steam ${formatDate(freshness[game.appid].progress!)}`
+                    : 'Not checked with Steam'}
+            </p>
+          {/if}
         </div>
         <Button variant="outline" onclick={onClose} aria-label="Close game details">×</Button>
       </header>
