@@ -3,6 +3,7 @@
   import type { SteamData } from '../../types';
   import { averageCompletion, countedGames, flooredRate } from '#lib/steam.js';
   import * as Card from '#lib/components/ui/card/index.js';
+  import MeanValue from './MeanValue.svelte';
   import * as Table from '#lib/components/ui/table/index.js';
 
   let { data, about }: { data: SteamData | null; about: Snippet } = $props();
@@ -44,7 +45,7 @@
           </li>
           <li>
             <strong>Those rounded percentages are averaged</strong>, then rounded down again for the
-            badge. Your exact average is <strong>{avg.mean.toFixed(2)}%</strong>, shown by Steam as
+            badge. Your exact average is <strong><MeanValue value={avg.mean} /></strong>, shown by Steam as
             <strong>{avg.displayed}%</strong>.
           </li>
         </ol>

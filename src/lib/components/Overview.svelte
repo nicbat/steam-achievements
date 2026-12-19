@@ -1,6 +1,7 @@
 <script lang="ts">
   import * as Tooltip from '#lib/components/ui/tooltip/index.js';
   import Artwork from './Artwork.svelte';
+  import MeanValue from './MeanValue.svelte';
   import { Progress } from '#lib/components/ui/progress/index.js';
   import * as Card from '#lib/components/ui/card/index.js';
   import * as Table from '#lib/components/ui/table/index.js';
@@ -99,14 +100,16 @@
   <div class="stats">
     {#each stats as stat}<Card.Root layout="padded" class={stat.accent ? 'stat accent' : 'stat'}>
         <h2>{stat.label}</h2>
-        <strong>{stat.value}</strong>
+        <strong
+          >{#if stat.label === 'Average completion'}<MeanValue value={avg.mean} />{:else}{stat.value}{/if}</strong
+        >
         {#if stat.detail}<p>{stat.detail}</p>{/if}
       </Card.Root>{/each}
   </div>
   <p class="overview-note">
     Average completion uses Steam’s method: each game is rounded down, then averaged. Steam shows
-    the result as a whole number (<strong>{avg.displayed}%</strong>); the figure above keeps the
-    decimals. Data collected {formatDate(data.collected_at)}.
+    the result as a whole number (<strong>{avg.displayed}%</strong>); the dimmed decimals above
+    are the exact figure. Data collected {formatDate(data.collected_at)}.
   </p>
   {#if items.length}<Card.Root layout="padded" class="overview-projection">
       <div>
@@ -118,8 +121,8 @@
         </p>
       </div>
       <div class="projection-value">
-        {avg.mean.toFixed(2)}% <span>→</span>
-        <b>{projected.mean.toFixed(2)}%</b><small
+        <MeanValue value={avg.mean} /> <span>→</span>
+        <b><MeanValue value={projected.mean} /></b><small
           >{projected.mean - avg.mean >= 0 ? '+' : ''}{(projected.mean - avg.mean).toFixed(2)} points</small
         >
       </div>

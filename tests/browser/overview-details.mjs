@@ -20,6 +20,12 @@ try {
   }
   assert.equal(await stats.getByRole('heading', { name: 'Owned games', exact: true }).locator('xpath=..').locator('strong').innerText(), '203');
   assert.equal(await stats.getByRole('heading', { name: 'Games with achievements', exact: true }).locator('xpath=..').locator('strong').innerText(), '154');
+  // Exact average: decimals shown (truncated, not rounded), with the full value in a tooltip.
+  const mean = stats.locator('.mean').first();
+  assert.equal(await mean.innerText(), '32.93%');
+  await mean.hover();
+  await p.locator('[data-slot="tooltip-content"]', { hasText: 'Exact mean 32.93457%. Steam floors it to 32%' }).waitFor();
+  await p.mouse.move(0, 0);
   const note = await p.locator('.overview-note').innerText();
   assert.match(note, /each game is rounded down, then averaged/);
   assert.match(note, /\(32%\)/);

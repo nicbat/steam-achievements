@@ -25,6 +25,8 @@ try {
   await opus.getByRole('button', { name: '+ Finish' }).click();
   await opus.getByRole('button', { name: '✓ Planned' }).waitFor();
   assert.equal(await planCount(), 1);
+  // The summary keeps Steam's whole numbers and the exact mean with decimals.
+  assert.match(await p.locator('.optimizer-summary').innerText(), /Exact mean 32\.93% → 33\.09%[\s\S]*\+0\.16 points · 1 planned achievement$/m);
 
   // Add to plan in Best next unlocks adds that one achievement; Opus Magnum's is already planned.
   const next = card('Best next unlocks');

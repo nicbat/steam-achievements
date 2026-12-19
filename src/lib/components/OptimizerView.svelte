@@ -4,6 +4,7 @@
   import { Slider } from "#lib/components/ui/slider/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
+  import MeanValue from "./MeanValue.svelte";
   import * as Table from "#lib/components/ui/table/index.js";
 
   import type { SteamData, Game, Achievement } from "../../types";
@@ -139,10 +140,13 @@
       >
     </div>
     <p>
-      {items.length} planned achievements<br /><span
+      Exact mean <MeanValue value={base.mean} /> →
+      <strong class="inline"><MeanValue value={projection.mean} /></strong><br /><span
         >{projection.mean - base.mean >= 0 ? "+" : ""}{(
           projection.mean - base.mean
-        ).toFixed(2)} average points</span
+        ).toFixed(2)} points · {items.length} planned achievement{items.length === 1
+          ? ""
+          : "s"}</span
       >
     </p>
   </Card.Root>
@@ -423,6 +427,12 @@
     margin-left: auto;
     font-size: 14px;
     line-height: 1.8;
+  }
+  :global(.optimizer-summary) p strong.inline {
+    display: inline;
+    font-size: inherit;
+    letter-spacing: normal;
+    margin: 0;
   }
   :global(.optimizer-summary) p span {
     color: var(--muted-foreground);
