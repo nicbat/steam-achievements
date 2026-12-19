@@ -14,6 +14,7 @@
   let {
     state: importState,
     enabled,
+    capabilityKnown = true,
     profile = '',
     oncheck,
     onresume,
@@ -33,6 +34,7 @@
   }: {
     state: ImportView;
     enabled: boolean;
+    capabilityKnown?: boolean;
     profile?: string;
     oncheck: (profile: string, mode: 'quick' | 'full') => void;
     onresume: () => void;
@@ -70,7 +72,31 @@
 </script>
 
 <div class="stack">
-  {#if !cp && importState.stage !== 'complete'}
+  {#if !cp && importState.stage !== 'complete' && capabilityKnown && !enabled}
+    <Card.Root>
+      <Card.Header>
+        <Card.Title
+          >{hasSaved ? 'Update your library from a file' : 'Open your Steam library'}</Card.Title
+        >
+        <Card.Description>Use a collector file, a backup or the sample library.</Card.Description>
+      </Card.Header>
+      <Card.Content class="stack">
+        <Alert.Root>
+          <Alert.Title>Live Steam import isn't available here</Alert.Title>
+          <Alert.Description>
+            This server isn't set up to contact Steam, so profile checks are turned off. Run the
+            collector script on your computer and open the file it creates, or explore the sample
+            library.
+          </Alert.Description>
+        </Alert.Root>
+        <div class="row flex-wrap">
+          <Button onclick={onfile}>Open a data file</Button>
+          <Button variant="outline" onclick={oncollector}>Collector instructions</Button>
+          <Button variant="ghost" onclick={ondemo}>Explore demo</Button>
+        </div>
+      </Card.Content>
+    </Card.Root>
+  {:else if !cp && importState.stage !== 'complete'}
     <Card.Root
       ><Card.Header
         ><Card.Title
@@ -119,9 +145,6 @@
             >
           </div>
         </form>
-        {#if !enabled}<p class="muted mt-4">
-            Live imports are unavailable on this server. Files and the sample library still work.
-          </p>{/if}
       </Card.Content></Card.Root
     >
   {:else if cp}

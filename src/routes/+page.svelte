@@ -78,7 +78,9 @@
     planOpen = $state(false),
     gameId = $state<number | null>(null),
     wide = $state(false),
-    enabled = $state(false);
+    enabled = $state(false),
+    // Until the server answers, the import form stays visible but inactive.
+    capabilityKnown = $state(false);
   let session = $state.raw<DatasetSession | null>(null),
     controller = $state.raw<ImportController | null>(null);
   let importView = $state<ImportView>({
@@ -193,7 +195,10 @@
       .then((r) => {
         if (mounted) enabled = r.enabled === true;
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (mounted) capabilityKnown = true;
+      });
     const mq = matchMedia('(min-width: 1300px)');
     const resize = () => (wide = mq.matches);
     resize();
@@ -631,6 +636,7 @@
           {:else if view === 'import' || (!data && view !== 'about')}<ImportPanel
               state={importView}
               enabled={enabled && !!session}
+              {capabilityKnown}
               profile={dataset.active?.steamid64 ?? ''}
               oncheck={check}
               onresume={() => run(() => controller?.resume())}
