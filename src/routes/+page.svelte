@@ -682,7 +682,13 @@
                 </p>
               </div>
             {/if}
-          {:else if data && view === 'overview'}{#if !demo && overdue}<p class="muted text-sm mb-4">
+          {:else if data && view === 'overview'}{#if demo}<Alert.Root class="mb-5"
+                ><Alert.Description
+                  >You’re viewing sample data from <i>my</i> Steam account. Load your own with
+                  <strong>{dataset.active ? 'Return to saved library' : 'Use my profile'}</strong
+                  >.</Alert.Description
+                ></Alert.Root
+              >{/if}{#if !demo && overdue}<p class="muted text-sm mb-4">
                 {overdue} games need a fresh check.
               </p>{/if}<Overview {data} {items} onGame={(id) => (gameId = id)} />
           {:else if data && view === 'library'}<GameLibrary
@@ -772,7 +778,10 @@
       </div>
     {/if}
     <footer class="site-footer">
-      <span>Achievement Atlas</span><span>Not affiliated with Valve · Data from Steam</span>
+      <span
+        >Made by <a href="https://nicb.at" target="_blank" rel="noopener noreferrer">Nicholas</a
+        ></span
+      ><span>Not affiliated with Valve · Data from Steam</span>
     </footer>
   </Sidebar.Inset>
 </Sidebar.Provider>

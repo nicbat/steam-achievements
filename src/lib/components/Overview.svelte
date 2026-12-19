@@ -1,6 +1,5 @@
 <script lang="ts">
   import Artwork from './Artwork.svelte';
-  import * as Collapsible from '#lib/components/ui/collapsible/index.js';
   import { Progress } from '#lib/components/ui/progress/index.js';
   import * as Card from '#lib/components/ui/card/index.js';
   import { Button } from '#lib/components/ui/button/index.js';
@@ -61,7 +60,17 @@
     {
       label: 'Time played',
       value: `${formatHours(data.totals.total_playtime_hours)}h`,
-      detail: `${data.totals.owned_games.toLocaleString()} games`
+      detail: ''
+    },
+    {
+      label: 'Owned games',
+      value: data.totals.owned_games.toLocaleString(),
+      detail: ''
+    },
+    {
+      label: 'Games with achievements',
+      value: data.totals.games_with_achievements.toLocaleString(),
+      detail: ''
     }
   ]);
 </script>
@@ -92,15 +101,11 @@
         {#if stat.detail}<p>{stat.detail}</p>{/if}
       </Card.Root>{/each}
   </div>
-  <Collapsible.Root>
-    <Collapsible.Trigger class="text-sm text-primary underline min-h-11"
-      >About these numbers</Collapsible.Trigger
-    >
-    <Collapsible.Content class="muted text-sm"
-      >Steam displays {avg.displayed}%. Each game is rounded down before averaging; only started
-      games count. Snapshot collected {formatDate(data.collected_at)}.</Collapsible.Content
-    >
-  </Collapsible.Root>
+  <p class="overview-note">
+    Average completion uses Steam’s method: each game is rounded down, then averaged. Steam shows
+    the result as a whole number (<strong>{avg.displayed}%</strong>); the figure above keeps the
+    decimals. Data collected {formatDate(data.collected_at)}.
+  </p>
   {#if items.length}<Card.Root layout="padded" class="overview-projection">
       <div>
         <strong>Your plan</strong>
@@ -203,7 +208,7 @@
   }
   .stats {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
   }
   .stats h2 {
@@ -220,6 +225,11 @@
   }
   .stats :global(.accent strong) {
     color: var(--primary);
+  }
+  .overview-note {
+    margin: -8px 0 0;
+    font-size: 14px;
+    color: var(--muted-foreground);
   }
   .stats p {
     font-size: 14px;

@@ -322,6 +322,12 @@ button svg {
   justify-content: space-between;
   gap: 20px;
 }
+.site-footer a {
+  color: var(--primary);
+}
+.site-footer a:hover {
+  text-decoration: underline;
+}
 .guide {
   max-width: 680px;
   margin: 36px auto;
