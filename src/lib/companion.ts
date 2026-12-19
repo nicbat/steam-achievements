@@ -223,7 +223,7 @@ export interface Backlog {
   neverLaunched: BacklogGame[];
   triedBriefly: BacklogGame[];
   closeButCold: BacklogGame[];
-  abandoned: BacklogGame[];
+  setAside: BacklogGame[];
   /** Played games Steam reports no last-played date for; left out of the time-based lists. */
   unknownLastPlayed: number;
 }
@@ -231,8 +231,8 @@ export interface Backlog {
 /** Thresholds for the backlog lists, in minutes, days and percent. */
 export const BACKLOG_RULES = {
   briefMinutes: 60,
-  abandonedMinutes: 120,
-  abandonedDays: 180,
+  setAsideMinutes: 120,
+  setAsideDays: 180,
   closePercent: 75,
   coldDays: 90
 } as const;
@@ -261,14 +261,14 @@ export function backlog(data: SteamData): Backlog {
     .sort((a, b) => b.completion! - a.completion! || byName(a, b));
   const cold = new Set(closeButCold.map((r) => r.game.appid));
 
-  const abandoned = played
+  const setAside = played
     .filter(
       (r) =>
         !cold.has(r.game.appid) &&
-        r.game.playtime_forever_min >= BACKLOG_RULES.abandonedMinutes &&
+        r.game.playtime_forever_min >= BACKLOG_RULES.setAsideMinutes &&
         r.completion !== 100 &&
         r.daysSince != null &&
-        r.daysSince >= BACKLOG_RULES.abandonedDays
+        r.daysSince >= BACKLOG_RULES.setAsideDays
     )
     .sort((a, b) => b.hours - a.hours || byName(a, b));
 
@@ -279,7 +279,7 @@ export function backlog(data: SteamData): Backlog {
       .filter((r) => r.game.playtime_forever_min < BACKLOG_RULES.briefMinutes)
       .sort((a, b) => a.hours - b.hours || byName(a, b)),
     closeButCold,
-    abandoned,
+    setAside,
     unknownLastPlayed: played.filter((r) => r.daysSince == null).length
   };
 }

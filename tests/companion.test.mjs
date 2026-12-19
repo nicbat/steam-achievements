@@ -68,7 +68,7 @@ test('activity is empty without dated unlocks', () => {
   assert.deepEqual(a.focus, []);
 });
 
-test('backlog sorts games into never launched, brief, close but cold and abandoned', () => {
+test('backlog sorts games into never launched, brief, close but cold and set aside', () => {
   const day = n => new Date(Date.parse(asOf) - n * 86_400_000).toISOString();
   const b = backlog(library([
     game(1, 'Unplayed'),
@@ -82,7 +82,7 @@ test('backlog sorts games into never launched, brief, close but cold and abandon
   assert.deepEqual(b.neverLaunched.map(r => r.game.name), ['Unplayed']);
   assert.deepEqual(b.triedBriefly.map(r => r.game.name), ['Brief']);
   assert.deepEqual(b.closeButCold.map(r => r.game.name), ['Close']);
-  assert.deepEqual(b.abandoned.map(r => r.game.name), ['Dropped']);
+  assert.deepEqual(b.setAside.map(r => r.game.name), ['Dropped']);
   assert.equal(b.unknownLastPlayed, 1);
   assert.equal(daysSincePlayed(game(8, 'x', { last_played: day(10) }), Date.parse(asOf)), 10);
 });

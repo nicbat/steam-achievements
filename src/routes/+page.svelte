@@ -20,7 +20,8 @@
     RefreshCw,
     CircleHelp,
     History,
-    CalendarDays
+    CalendarDays,
+    Archive
   } from '@lucide/svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import { Badge } from '#lib/components/ui/badge/index.js';
@@ -30,6 +31,7 @@
   import HowItWorks from '#lib/components/HowItWorks.svelte';
   import Welcome from '#lib/components/Welcome.svelte';
   import RecentPlay from '#lib/components/RecentPlay.svelte';
+  import Backlog from '#lib/components/Backlog.svelte';
   import { toast } from 'svelte-sonner';
   import * as Dialog from '#lib/components/ui/dialog/index.js';
   import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
@@ -128,6 +130,7 @@
     { id: 'library', name: 'Library', icon: Library },
     { id: 'achievements', name: 'Achievements', icon: Trophy },
     { id: 'activity', name: 'Activity', icon: CalendarDays },
+    { id: 'backlog', name: 'Backlog', icon: Archive },
     { id: 'optimizer', name: 'Optimizer', icon: SlidersHorizontal },
     { id: 'trends', name: 'Trends', icon: ChartNoAxesCombined },
     { id: 'plan', name: 'My plan', icon: ListChecks },
@@ -697,6 +700,12 @@
                 {overdue} games need a fresh check.
               </p>{/if}<Overview {data} {items} onGame={(id) => (gameId = id)} />
           {:else if data && view === 'recent'}<RecentPlay {data} onGame={(id) => (gameId = id)} />
+          {:else if data && view === 'backlog'}<Backlog
+              {data}
+              {items}
+              onAdd={merge}
+              onGame={(id) => (gameId = id)}
+            />
           {:else if data && view === 'library'}<GameLibrary
               bind:query={libraryState.query}
               bind:filter={libraryState.filter}
