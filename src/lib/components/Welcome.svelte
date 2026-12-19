@@ -56,7 +56,9 @@
 <section class="welcome" aria-labelledby="welcome-title">
   <div class="welcome-hero">
     <div class="min-w-0">
-      <h2 id="welcome-title" class="welcome-title">See where your Steam completion really stands.</h2>
+      <h2 id="welcome-title" class="welcome-title">
+        See where your Steam completion really stands.
+      </h2>
       <p class="welcome-lede">
         A dashboard for your achievements: every unlock, your rarest wins, and the exact moves that
         raise your completion percentage the most.

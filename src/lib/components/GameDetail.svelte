@@ -102,20 +102,28 @@
             </p>
           {/if}
           {#if freshness}
-            <p
-              class="muted"
-              title={freshness[game.appid]?.noAchievementSchema ??
-                freshness[game.appid]?.progressUnavailable ??
-                freshness[game.appid]?.progress}
-            >
-              {freshness[game.appid]?.noAchievementSchema
-                ? `No achievement schema · Checked ${formatDate(freshness[game.appid].noAchievementSchema!)}`
-                : freshness[game.appid]?.progressUnavailable
-                  ? `Progress unavailable · Checked ${formatDate(freshness[game.appid].progressUnavailable!)}`
-                  : freshness[game.appid]?.progress
-                    ? `Checked with Steam ${formatDate(freshness[game.appid].progress!)}`
-                    : 'Not checked with Steam'}
-            </p>
+            {@const checkedAt =
+              freshness[game.appid]?.noAchievementSchema ??
+              freshness[game.appid]?.progressUnavailable ??
+              freshness[game.appid]?.progress}
+            <Tooltip.Root disabled={!checkedAt}>
+              <Tooltip.Trigger>
+                {#snippet child({ props })}
+                  <p {...props} class="muted">
+                    {freshness[game.appid]?.noAchievementSchema
+                      ? `No achievement schema · Checked ${formatDate(freshness[game.appid].noAchievementSchema!)}`
+                      : freshness[game.appid]?.progressUnavailable
+                        ? `Progress unavailable · Checked ${formatDate(freshness[game.appid].progressUnavailable!)}`
+                        : freshness[game.appid]?.progress
+                          ? `Checked with Steam ${formatDate(freshness[game.appid].progress!)}`
+                          : 'Not checked with Steam'}
+                  </p>
+                {/snippet}
+              </Tooltip.Trigger>
+              <Tooltip.Content
+                >Checked {checkedAt ? new Date(checkedAt).toLocaleString() : ''}</Tooltip.Content
+              >
+            </Tooltip.Root>
           {/if}
         </div>
         <Button

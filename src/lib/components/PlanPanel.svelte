@@ -1,4 +1,5 @@
 <script lang="ts">
+  import * as Tooltip from '#lib/components/ui/tooltip/index.js';
   import { Badge } from '#lib/components/ui/badge/index.js';
   import * as Alert from '#lib/components/ui/alert/index.js';
   import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
@@ -99,12 +100,16 @@
         </h3>
         {#each entries as item (itemKey(item))}<div class="plan-item">
             <span
-              >{item.name}{#if status(item) !== 'Planned'}<Badge
+              >{item.name}{#if status(item) === 'Inactive'}<Tooltip.Root>
+                  <Tooltip.Trigger class="mt-1 block w-fit rounded-4xl">
+                    <Badge variant="outline">{status(item)}</Badge>
+                  </Tooltip.Trigger>
+                  <Tooltip.Content
+                    >Not available in this snapshot; kept in your backup.</Tooltip.Content
+                  >
+                </Tooltip.Root>{:else if status(item) !== 'Planned'}<Badge
                   variant="outline"
-                  class="mt-1 block w-fit"
-                  title={status(item) === 'Inactive'
-                    ? 'Not available in this snapshot; kept in your backup.'
-                    : undefined}>{status(item)}</Badge
+                  class="mt-1 block w-fit">{status(item)}</Badge
                 >{/if}</span
             ><Button
               variant="ghost"

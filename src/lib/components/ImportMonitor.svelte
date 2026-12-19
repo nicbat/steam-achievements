@@ -1,4 +1,5 @@
 <script lang="ts">
+  import * as Tooltip from '#lib/components/ui/tooltip/index.js';
   import { tick } from 'svelte';
   import { Check, Circle, Minus, Pause } from '@lucide/svelte';
   import { Button } from '#lib/components/ui/button/index.js';
@@ -124,9 +125,16 @@
                 />{/if}
             </span>
             <div class="min-w-0 flex-1">
-              <p class="truncate text-sm font-medium" title={games.get(id)?.name ?? `Game ${id}`}>
-                {games.get(id)?.name ?? `Game ${id}`}
-              </p>
+              <Tooltip.Root>
+                <Tooltip.Trigger>
+                  {#snippet child({ props })}
+                    <p {...props} class="truncate text-sm font-medium">
+                      {games.get(id)?.name ?? `Game ${id}`}
+                    </p>
+                  {/snippet}
+                </Tooltip.Trigger>
+                <Tooltip.Content>{games.get(id)?.name ?? `Game ${id}`}</Tooltip.Content>
+              </Tooltip.Root>
               <p class="text-xs text-muted-foreground">{label}</p>
             </div>
           </li>

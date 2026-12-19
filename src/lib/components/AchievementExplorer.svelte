@@ -1,4 +1,5 @@
 <script lang="ts">
+  import * as Tooltip from '#lib/components/ui/tooltip/index.js';
   import type { AchievementSort as Sort, AchievementFilter as Filter } from '../view-state';
   import * as Collapsible from '#lib/components/ui/collapsible/index.js';
   import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
@@ -200,10 +201,16 @@
                     height="36"
                   />{/if}
                 <div>
-                  <strong>{a.name}</strong>{#if a.description}<small
-                      class="muted achievement-description line-clamp-1"
-                      title={a.description}>{a.description}</small
-                    >{/if}
+                  <strong>{a.name}</strong>{#if a.description}<Tooltip.Root>
+                      <Tooltip.Trigger>
+                        {#snippet child({ props })}
+                          <small {...props} class="muted achievement-description line-clamp-1"
+                            >{a.description}</small
+                          >
+                        {/snippet}
+                      </Tooltip.Trigger>
+                      <Tooltip.Content class="max-w-xs">{a.description}</Tooltip.Content>
+                    </Tooltip.Root>{/if}
                 </div>
               </div></Table.Cell
             >
@@ -219,12 +226,15 @@
             >
             <Table.Cell data-label={a.unlocked ? 'Unlocked' : 'Completion impact'}
               >{#if a.unlocked}<span class="positive">✓ {formatDate(a.unlockTime)}</span
-                >{:else if change != null}<span
-                  class:positive={change >= 0.005}
-                  class:negative={change <= -0.005}
-                  title={`Exact impact: ${signed5(change)} percentage points`}
-                  >{Math.abs(change) < 0.005 ? '0.00' : signed2(change)} pp</span
-                >{:else}—{/if}</Table.Cell
+                >{:else if change != null}<Tooltip.Root>
+                  <Tooltip.Trigger
+                    class={change >= 0.005 ? 'positive' : change <= -0.005 ? 'negative' : ''}
+                    >{Math.abs(change) < 0.005 ? '0.00' : signed2(change)} pp</Tooltip.Trigger
+                  >
+                  <Tooltip.Content
+                    >Exact impact: {signed5(change)} percentage points</Tooltip.Content
+                  >
+                </Tooltip.Root>{:else}—{/if}</Table.Cell
             >
             <Table.Cell
               >{#if !a.unlocked}<Button

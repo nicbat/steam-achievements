@@ -5,6 +5,8 @@
   import * as Card from "#lib/components/ui/card/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
   import { AreaChart, BarChart, ScatterChart, Tooltip } from "layerchart";
+  // layerchart already uses the name Tooltip in this file.
+  import * as UiTooltip from "#lib/components/ui/tooltip/index.js";
   import type { SteamData } from "../../types";
   import { flooredRate } from "../steam";
   let { data, onGame }: { data: SteamData; onGame: (appid: number) => void } =
@@ -326,15 +328,22 @@
             <span class="year">{year}</span
             >{#each months as month, index}{@const count =
                 history.byMonth.get(Date.UTC(year, index, 1))?.count ?? 0}
-              <div
-                class="heat-cell"
-                title={`${month} ${year}: ${count} unlocks`}
-                style:background={count
-                  ? `color-mix(in srgb, var(--primary) ${20 + (80 * count) / history.max}%, var(--card))`
-                  : "var(--muted)"}
-              >
-                <span class="sr-only">{month} {year}: {count} unlocks</span>
-              </div>{/each}
+              <UiTooltip.Root>
+                <UiTooltip.Trigger>
+                  {#snippet child({ props })}
+                    <div
+                      {...props}
+                      class="heat-cell"
+                      style:background={count
+                        ? `color-mix(in srgb, var(--primary) ${20 + (80 * count) / history.max}%, var(--card))`
+                        : "var(--muted)"}
+                    >
+                      <span class="sr-only">{month} {year}: {count} unlocks</span>
+                    </div>
+                  {/snippet}
+                </UiTooltip.Trigger>
+                <UiTooltip.Content>{month} {year}: {count} unlocks</UiTooltip.Content>
+              </UiTooltip.Root>{/each}
           </div>{/each}
       </div>{:else}<p class="empty">
         No dated unlocks in this export yet.

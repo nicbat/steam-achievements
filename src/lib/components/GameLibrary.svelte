@@ -1,4 +1,5 @@
 <script lang="ts">
+  import * as Tooltip from '#lib/components/ui/tooltip/index.js';
   import type { LibrarySort as Sort, LibraryFilter as Filter } from '../view-state';
   import type { Freshness } from '#lib/backup.js';
   import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
@@ -171,19 +172,29 @@
                 class="text-button game-name"
                 onclick={() => onGame(game.appid)}
                 >{game.name} <span aria-hidden="true">↗</span></Button
-              >{#if freshness}<small
-                  class="block muted"
-                  title={freshness[game.appid]?.noAchievementSchema ??
-                    freshness[game.appid]?.progressUnavailable ??
-                    freshness[game.appid]?.progress}
-                  >{freshness[game.appid]?.noAchievementSchema
-                    ? `No achievement schema · Checked ${formatDate(freshness[game.appid].noAchievementSchema!)}`
-                    : freshness[game.appid]?.progressUnavailable
-                      ? `Progress unavailable · Checked ${formatDate(freshness[game.appid].progressUnavailable!)}`
-                      : freshness[game.appid]?.progress
-                        ? `Checked ${formatDate(freshness[game.appid].progress!)}${Date.now() - Date.parse(freshness[game.appid].progress!) > 7 * 86400000 ? ' · Overdue' : ''}`
-                        : 'Not checked'}</small
-                >{/if}</Table.Cell
+              >{#if freshness}{@const checkedAt =
+                  freshness[game.appid]?.noAchievementSchema ??
+                  freshness[game.appid]?.progressUnavailable ??
+                  freshness[game.appid]?.progress}<Tooltip.Root disabled={!checkedAt}>
+                  <Tooltip.Trigger>
+                    {#snippet child({ props })}
+                      <small {...props} class="block muted"
+                        >{freshness[game.appid]?.noAchievementSchema
+                          ? `No achievement schema · Checked ${formatDate(freshness[game.appid].noAchievementSchema!)}`
+                          : freshness[game.appid]?.progressUnavailable
+                            ? `Progress unavailable · Checked ${formatDate(freshness[game.appid].progressUnavailable!)}`
+                            : freshness[game.appid]?.progress
+                              ? `Checked ${formatDate(freshness[game.appid].progress!)}${Date.now() - Date.parse(freshness[game.appid].progress!) > 7 * 86400000 ? ' · Overdue' : ''}`
+                              : 'Not checked'}</small
+                      >
+                    {/snippet}
+                  </Tooltip.Trigger>
+                  <Tooltip.Content
+                    >Checked {checkedAt
+                      ? new Date(checkedAt).toLocaleString()
+                      : ''}</Tooltip.Content
+                  >
+                </Tooltip.Root>{/if}</Table.Cell
             ><Table.Cell data-label="Playtime"
               >{hoursFromMin(game.playtime_forever_min)}h</Table.Cell
             >

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import * as Tooltip from '#lib/components/ui/tooltip/index.js';
   import Artwork from './Artwork.svelte';
   import { Progress } from '#lib/components/ui/progress/index.js';
   import * as Card from '#lib/components/ui/card/index.js';
@@ -157,17 +158,25 @@
   <section class="block">
     <div class="section-head"><div><h2>Your rarest unlocks</h2></div></div>
     {#if rarest.length}<div class="rare-list">
-        {#each rarest as achievement}<Button
-            variant="ghost"
-            class="rare-row !h-auto !justify-start"
-            onclick={() => onGame(achievement.appid)}
-            title={achievement.description ?? undefined}
-            ><Artwork class="achievement-artwork" src={achievement.icon} /><span class="rare-title"
-              ><strong>{achievement.name}</strong><span>{achievement.game}</span></span
-            ><span class="rare-rate"
-              >{pctRate(achievement.globalRate)}<small>of players</small></span
-            ><time>{formatDate(achievement.unlockTime)}</time></Button
-          >{/each}
+        {#each rarest as achievement}<Tooltip.Root disabled={!achievement.description}>
+            <Tooltip.Trigger>
+              {#snippet child({ props })}
+                <Button
+                  {...props}
+                  variant="ghost"
+                  class="rare-row !h-auto !justify-start"
+                  onclick={() => onGame(achievement.appid)}
+                  ><Artwork class="achievement-artwork" src={achievement.icon} /><span
+                    class="rare-title"
+                    ><strong>{achievement.name}</strong><span>{achievement.game}</span></span
+                  ><span class="rare-rate"
+                    >{pctRate(achievement.globalRate)}<small>of players</small></span
+                  ><time>{formatDate(achievement.unlockTime)}</time></Button
+                >
+              {/snippet}
+            </Tooltip.Trigger>
+            <Tooltip.Content>{achievement.description}</Tooltip.Content>
+          </Tooltip.Root>{/each}
       </div>{:else}<p class="empty">
         Unlock achievements with global rarity data to see your collection here.
       </p>{/if}
