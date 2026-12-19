@@ -21,10 +21,10 @@
     CircleHelp
   } from '@lucide/svelte';
   import { Button } from '#lib/components/ui/button/index.js';
-  import { Label } from '#lib/components/ui/label/index.js';
-  import * as NativeSelect from '#lib/components/ui/native-select/index.js';
   import { Badge } from '#lib/components/ui/badge/index.js';
   import * as Sheet from '#lib/components/ui/sheet/index.js';
+  import * as Sidebar from '#lib/components/ui/sidebar/index.js';
+  import AppSidebar from '#lib/components/AppSidebar.svelte';
   import * as Dialog from '#lib/components/ui/dialog/index.js';
   import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
   import * as Alert from '#lib/components/ui/alert/index.js';
@@ -126,6 +126,10 @@
     { id: 'import', name: 'Import / refresh', icon: RefreshCw },
     { id: 'about', name: 'How it works', icon: CircleHelp }
   ];
+  // Without a library, only the import, backup and help views are reachable.
+  const destinations = $derived(
+    views.filter((v) => data || ['import', 'data', 'about'].includes(v.id))
+  );
   const trends = () => import('#lib/components/Trends.svelte');
   const overdue = $derived(
     data?.games.filter((g) => {
@@ -496,268 +500,260 @@
   class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:bg-card focus:p-3 focus:rounded-md"
   href="#main-content">Skip to content</a
 >
-<div class="shell">
-  <header class="topbar">
-    <a href="/" class="wordmark"><Diamond size={22} />Achievement Atlas</a>
-    <div class="top-actions">
-      {#if demo}<Badge variant="secondary">Sample library</Badge><Button
-          variant="outline"
-          onclick={() => {
-            demoData = null;
-            demoItems = [];
-            navigate(dataset.active ? 'overview' : 'import');
-          }}>{dataset.active ? 'Return to saved library' : 'Use my profile'}</Button
-        >{/if}{#if !data}<Button variant="outline" onclick={() => navigate('data')}
-          >Data & backups</Button
-        >{/if}{#if data}<Button
-          onclick={() => {
-            if (docked) navigate('plan');
-            else planOpen = true;
-          }}><ListChecks size={16} />Plan ({items.length})</Button
-        >{/if}
-    </div>
-  </header>
-  <input
-    type="file"
-    hidden
-    accept=".json,application/json"
-    bind:this={fileInput}
-    aria-label="Choose a backup or collector JSON file"
-    onchange={(e) => {
-      void readFile(e.currentTarget.files?.[0]);
-      e.currentTarget.value = '';
-    }}
+<Sidebar.Provider>
+  <AppSidebar
+    {destinations}
+    active={!data && view === 'overview' ? 'import' : view}
+    status={demo ? 'Sample only; not saved' : 'Saved in this browser'}
+    onnavigate={navigate}
   />
-  {#if !ready}<main class="loading">Loading saved library…</main>{:else}
-    <div class="layout" class:docked>
-      <nav class="mobile-nav" aria-label="Mobile navigation">
-        <Label for="mobile-destination">Go to</Label><NativeSelect.Root
-          id="mobile-destination"
-          value={!data && view === 'overview' ? 'import' : view}
-          onchange={(event) => navigate(event.currentTarget.value)}
-          >{#each views.filter((v) => data || ['import', 'data', 'about'].includes(v.id)) as tab}<NativeSelect.Option
-              value={tab.id}>{tab.name}</NativeSelect.Option
-            >{/each}</NativeSelect.Root
-        >
-      </nav>
-      <nav class="sidebar" aria-label="Main navigation">
-        {#each views.filter((v) => data || ['import', 'data', 'about'].includes(v.id)) as tab}<Button
-            class={view === tab.id ? 'transition-none' : 'text-muted-foreground transition-none'}
-            variant={view === tab.id ? 'secondary' : 'ghost'}
-            aria-current={view === tab.id ? 'page' : undefined}
-            onclick={() => navigate(tab.id)}><tab.icon size={18} />{tab.name}</Button
-          >{/each}<small>{demo ? 'Sample only; not saved' : 'Saved in this browser'}</small>
-      </nav>
-      <main class="content" id="main-content" tabindex="-1">
-        <div class="view-header">
-          <div>
-            <h1 id="view-title" tabindex="-1">
-              {guide
-                ? 'Collector instructions'
-                : !data && view === 'overview'
-                  ? 'Import library'
-                  : views.find((v) => v.id === view)?.name}
-            </h1>
-            {#if data}<p>
-                {data.player.persona_name ?? data.steamid64} · {demo
-                  ? 'Sample data'
-                  : unsaved
-                    ? 'Unsaved changes'
-                    : `Saved library from ${new Date(data.collected_at).toLocaleDateString()}`}
-              </p>{/if}
-          </div>
-          {#if data && !demo && view !== 'import'}<Button variant="outline" onclick={refreshLibrary}
-              >Refresh library</Button
-            >{/if}
-        </div>
-        {#if error}<Alert.Root variant="destructive" class="mb-5"
-            ><Alert.Title>Action needed</Alert.Title><Alert.Description>{error}</Alert.Description
-            >{#if !session}<div class="row flex-wrap mt-3">
-                <Button variant="outline" onclick={initialize}>Retry loading storage</Button
-                >{#if recovery}<Button
-                    variant="outline"
-                    onclick={() =>
-                      download(JSON.stringify(recovery, null, 2), 'atlas-recovery.json')}
-                    >Export recovery data</Button
-                  ><Button variant="destructive" onclick={() => (confirmReset = true)}
-                    >Reset damaged storage…</Button
-                  >{/if}
-              </div>{/if}</Alert.Root
+  <Sidebar.Inset class="shell">
+    <header class="topbar">
+      <Sidebar.Trigger class="sidebar-trigger" />
+      <a href="/" class="wordmark topbar-wordmark"><Diamond size={22} />Achievement Atlas</a>
+      <div class="top-actions">
+        {#if demo}<Badge variant="secondary">Sample library</Badge><Button
+            variant="outline"
+            onclick={() => {
+              demoData = null;
+              demoItems = [];
+              navigate(dataset.active ? 'overview' : 'import');
+            }}>{dataset.active ? 'Return to saved library' : 'Use my profile'}</Button
+          >{/if}{#if !data}<Button variant="outline" onclick={() => navigate('data')}
+            >Data & backups</Button
+          >{/if}{#if data}<Button
+            onclick={() => {
+              if (docked) navigate('plan');
+              else planOpen = true;
+            }}><ListChecks size={16} />Plan ({items.length})</Button
           >{/if}
-        {#if notice}<Alert.Root role="status" class="mb-5"
-            ><div class="flex items-center justify-between gap-3">
-              <Alert.Description>{notice}</Alert.Description><Button
-                variant="ghost"
-                size="icon"
-                aria-label="Dismiss notification"
-                onclick={() => (notice = '')}>×</Button
-              >
-            </div></Alert.Root
-          >{/if}
-        {#if unsaved}<Alert.Root variant="destructive" class="mb-5"
-            ><Alert.Title>Changes could not be saved</Alert.Title><Alert.Description
-              >Keep this tab open. Further import requests have stopped.</Alert.Description
-            >
-            <div class="row flex-wrap mt-3">
-              <Button onclick={retrySaving}>Retry saving</Button><Button
-                variant="outline"
-                onclick={() => exportBackup(true)}>Export unsaved changes</Button
-              ><Button variant="ghost" onclick={() => (confirmDiscardEdits = true)}
-                >Discard unsaved changes and reload</Button
-              >
-            </div></Alert.Root
-          >{/if}
-        {#if data && importView.checkpoint && view !== 'import' && importView.stage !== 'complete'}<Alert.Root
-            role="status"
-            class="mb-5"
-            ><Alert.Title
-              >{importView.stage === 'running'
-                ? 'Import in progress'
-                : 'Unfinished import'}</Alert.Title
-            ><Button variant="outline" class="mt-3" onclick={() => navigate('import')}
-              >View import</Button
-            ></Alert.Root
-          >{/if}
-
-        {#if guide}<GetStarted onBack={() => (guide = false)} onFile={() => fileInput.click()} />
-        {:else if view === 'data'}<DataPanel
-            dataset={effective}
-            unsaved={!!unsaved}
-            onexport={() => exportBackup()}
-            onrestore={() => fileInput.click()}
-            ondelete={() => {
-              if (pendingWrites || busy) {
-                error = 'Wait for the current save to finish before deleting.';
-              } else confirmDelete = true;
-            }}
-            onretry={retrySaving}
-            onexportunsaved={() => exportBackup(true)}
-          />
-        {:else if view === 'import' || (!data && view !== 'about')}<ImportPanel
-            state={importView}
-            enabled={enabled && !!session}
-            profile={dataset.active?.steamid64 ?? ''}
-            oncheck={check}
-            onresume={() => run(() => controller?.resume())}
-            onpause={() => controller?.pause()}
-            onskip={() => run(() => controller?.skipBlockedGame())}
-            ondiscard={() => run(() => controller?.discard())}
-            onallow={() => run(() => controller?.allowMore())}
-            onretry={retrySaving}
-            onexport={() => exportBackup(true)}
-            onfile={() => fileInput.click()}
-            ondemo={loadDemo}
-            oncollector={() => (guide = true)}
-            onsaved={() => navigate('overview')}
-            onnew={() => controller?.invalidate()}
-            hasSaved={!!dataset.active}
-            unsaved={!!unsaved}
-          />
-          {#if import.meta.env.DEV && dataset.active && !importView.checkpoint}
-            <div class="mt-5 space-y-2">
-              <Button
-                variant="outline"
-                disabled={busy || !!unsaved || !!pendingWrites}
-                onclick={() => run(() => controller?.resetLocalRefreshCooldown())}
-              >
-                Reset local refresh cooldown
-              </Button>
-              <p class="text-sm text-muted-foreground">
-                Local testing only. Keeps saved data and Steam rate limits intact.
-              </p>
+      </div>
+    </header>
+    <input
+      type="file"
+      hidden
+      accept=".json,application/json"
+      bind:this={fileInput}
+      aria-label="Choose a backup or collector JSON file"
+      onchange={(e) => {
+        void readFile(e.currentTarget.files?.[0]);
+        e.currentTarget.value = '';
+      }}
+    />
+    {#if !ready}<main class="loading">Loading saved library…</main>{:else}
+      <div class="layout" class:docked>
+        <main class="content" id="main-content" tabindex="-1">
+          <div class="view-header">
+            <div>
+              <h1 id="view-title" tabindex="-1">
+                {guide
+                  ? 'Collector instructions'
+                  : !data && view === 'overview'
+                    ? 'Import library'
+                    : views.find((v) => v.id === view)?.name}
+              </h1>
+              {#if data}<p>
+                  {data.player.persona_name ?? data.steamid64} · {demo
+                    ? 'Sample data'
+                    : unsaved
+                      ? 'Unsaved changes'
+                      : `Saved library from ${new Date(data.collected_at).toLocaleDateString()}`}
+                </p>{/if}
             </div>
-          {/if}
-        {:else if data && view === 'overview'}{#if !demo && overdue}<p class="muted text-sm mb-4">
-              {overdue} games need a fresh check.
-            </p>{/if}<Overview {data} {items} onGame={(id) => (gameId = id)} />
-        {:else if data && view === 'library'}<GameLibrary
-            bind:query={libraryState.query}
-            bind:filter={libraryState.filter}
-            bind:sort={libraryState.sort}
-            bind:ascending={libraryState.ascending}
-            bind:page={libraryState.page}
-            {data}
-            {items}
-            freshness={demo ? {} : (effective.freshness[data.steamid64] ?? {})}
-            onToggle={toggle}
-            onGame={(id) => (gameId = id)}
-          />
-        {:else if data && view === 'achievements'}<AchievementExplorer
-            bind:query={achievementState.query}
-            bind:filter={achievementState.filter}
-            bind:sort={achievementState.sort}
-            bind:ascending={achievementState.ascending}
-            bind:page={achievementState.page}
-            {data}
-            {items}
-            onToggle={toggle}
-            onGame={(id) => (gameId = id)}
-          />
-        {:else if data && view === 'optimizer'}<OptimizerView
-            {data}
-            {items}
-            preferences={demo ? demoPreferences : effective.preferences}
-            onPreferences={(patch) => {
-              if (demo) demoPreferences = patch;
-              else
-                void change((d) => {
-                  Object.assign(d.preferences, patch);
-                });
-            }}
-            onAdd={merge}
-            onGame={(id) => (gameId = id)}
-          />
-        {:else if data && view === 'plan'}{@render planContent()}
-        {:else if data && view === 'trends'}{#await trends()}<p class="loading">
-              Loading charts…
-            </p>{:then module}<module.default
-              {data}
-              onGame={(id) => (gameId = id)}
-            />{:catch}<Alert.Root variant="destructive"
-              ><Alert.Description>Could not load charts. Reload to try again.</Alert.Description
+            {#if data && !demo && view !== 'import'}<Button
+                variant="outline"
+                onclick={refreshLibrary}>Refresh library</Button
+              >{/if}
+          </div>
+          {#if error}<Alert.Root variant="destructive" class="mb-5"
+              ><Alert.Title>Action needed</Alert.Title><Alert.Description>{error}</Alert.Description
+              >{#if !session}<div class="row flex-wrap mt-3">
+                  <Button variant="outline" onclick={initialize}>Retry loading storage</Button
+                  >{#if recovery}<Button
+                      variant="outline"
+                      onclick={() =>
+                        download(JSON.stringify(recovery, null, 2), 'atlas-recovery.json')}
+                      >Export recovery data</Button
+                    ><Button variant="destructive" onclick={() => (confirmReset = true)}
+                      >Reset damaged storage…</Button
+                    >{/if}
+                </div>{/if}</Alert.Root
+            >{/if}
+          {#if notice}<Alert.Root role="status" class="mb-5"
+              ><div class="flex items-center justify-between gap-3">
+                <Alert.Description>{notice}</Alert.Description><Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Dismiss notification"
+                  onclick={() => (notice = '')}>×</Button
+                >
+              </div></Alert.Root
+            >{/if}
+          {#if unsaved}<Alert.Root variant="destructive" class="mb-5"
+              ><Alert.Title>Changes could not be saved</Alert.Title><Alert.Description
+                >Keep this tab open. Further import requests have stopped.</Alert.Description
+              >
+              <div class="row flex-wrap mt-3">
+                <Button onclick={retrySaving}>Retry saving</Button><Button
+                  variant="outline"
+                  onclick={() => exportBackup(true)}>Export unsaved changes</Button
+                ><Button variant="ghost" onclick={() => (confirmDiscardEdits = true)}
+                  >Discard unsaved changes and reload</Button
+                >
+              </div></Alert.Root
+            >{/if}
+          {#if data && importView.checkpoint && view !== 'import' && importView.stage !== 'complete'}<Alert.Root
+              role="status"
+              class="mb-5"
+              ><Alert.Title
+                >{importView.stage === 'running'
+                  ? 'Import in progress'
+                  : 'Unfinished import'}</Alert.Title
+              ><Button variant="outline" class="mt-3" onclick={() => navigate('import')}
+                >View import</Button
               ></Alert.Root
-            >{/await}
-        {:else}<Card.Root
-            ><Card.Header><Card.Title>How Achievement Atlas works</Card.Title></Card.Header
-            ><Card.Content class="space-y-4"
-              ><p>
-                Your data and plans are saved in this browser, with no account or automatic cloud
-                sync. Export a combined backup to keep a copy or move devices.
-              </p>
-              <p>
-                Games with at least one unlocked achievement count toward the completion average.
-                Each game is rounded down before averaging. {data
-                  ? `Your current average is ${averageCompletion(data.games).mean.toFixed(2)}%.`
-                  : ''}
-              </p>
-              <p>
-                Plans preserve completed and unavailable targets until you remove them. Only
-                available locked targets affect projected completion. Global unlock rate describes
-                rarity, not difficulty.
-              </p>
-              <p>
-                Quick refresh checks new, changed and recently played games. Full recheck checks the
-                entire library. Both require your action, and imports pause when this tab is hidden.
-                Browser warnings cannot prevent all interruptions.
-              </p>
-              <p>
-                Public profile and game identifiers pass through the server to Steam. The app’s API
-                key stays on the server. Imported files are processed locally. Reopening the app may
-                require internet.
-              </p>
-              <Button variant="outline" onclick={() => (guide = true)}
-                >Collector instructions</Button
-              ></Card.Content
-            ></Card.Root
-          >{/if}
-      </main>
-      {#if docked}<aside class="docked-plan">{@render planContent(true)}</aside>{/if}
-    </div>
-  {/if}
-  <footer class="site-footer">
-    <span>Achievement Atlas</span><span>Not affiliated with Valve · Data from Steam</span>
-  </footer>
-</div>
+            >{/if}
+
+          {#if guide}<GetStarted onBack={() => (guide = false)} onFile={() => fileInput.click()} />
+          {:else if view === 'data'}<DataPanel
+              dataset={effective}
+              unsaved={!!unsaved}
+              onexport={() => exportBackup()}
+              onrestore={() => fileInput.click()}
+              ondelete={() => {
+                if (pendingWrites || busy) {
+                  error = 'Wait for the current save to finish before deleting.';
+                } else confirmDelete = true;
+              }}
+              onretry={retrySaving}
+              onexportunsaved={() => exportBackup(true)}
+            />
+          {:else if view === 'import' || (!data && view !== 'about')}<ImportPanel
+              state={importView}
+              enabled={enabled && !!session}
+              profile={dataset.active?.steamid64 ?? ''}
+              oncheck={check}
+              onresume={() => run(() => controller?.resume())}
+              onpause={() => controller?.pause()}
+              onskip={() => run(() => controller?.skipBlockedGame())}
+              ondiscard={() => run(() => controller?.discard())}
+              onallow={() => run(() => controller?.allowMore())}
+              onretry={retrySaving}
+              onexport={() => exportBackup(true)}
+              onfile={() => fileInput.click()}
+              ondemo={loadDemo}
+              oncollector={() => (guide = true)}
+              onsaved={() => navigate('overview')}
+              onnew={() => controller?.invalidate()}
+              hasSaved={!!dataset.active}
+              unsaved={!!unsaved}
+            />
+            {#if import.meta.env.DEV && dataset.active && !importView.checkpoint}
+              <div class="mt-5 space-y-2">
+                <Button
+                  variant="outline"
+                  disabled={busy || !!unsaved || !!pendingWrites}
+                  onclick={() => run(() => controller?.resetLocalRefreshCooldown())}
+                >
+                  Reset local refresh cooldown
+                </Button>
+                <p class="text-sm text-muted-foreground">
+                  Local testing only. Keeps saved data and Steam rate limits intact.
+                </p>
+              </div>
+            {/if}
+          {:else if data && view === 'overview'}{#if !demo && overdue}<p class="muted text-sm mb-4">
+                {overdue} games need a fresh check.
+              </p>{/if}<Overview {data} {items} onGame={(id) => (gameId = id)} />
+          {:else if data && view === 'library'}<GameLibrary
+              bind:query={libraryState.query}
+              bind:filter={libraryState.filter}
+              bind:sort={libraryState.sort}
+              bind:ascending={libraryState.ascending}
+              bind:page={libraryState.page}
+              {data}
+              {items}
+              freshness={demo ? {} : (effective.freshness[data.steamid64] ?? {})}
+              onToggle={toggle}
+              onGame={(id) => (gameId = id)}
+            />
+          {:else if data && view === 'achievements'}<AchievementExplorer
+              bind:query={achievementState.query}
+              bind:filter={achievementState.filter}
+              bind:sort={achievementState.sort}
+              bind:ascending={achievementState.ascending}
+              bind:page={achievementState.page}
+              {data}
+              {items}
+              onToggle={toggle}
+              onGame={(id) => (gameId = id)}
+            />
+          {:else if data && view === 'optimizer'}<OptimizerView
+              {data}
+              {items}
+              preferences={demo ? demoPreferences : effective.preferences}
+              onPreferences={(patch) => {
+                if (demo) demoPreferences = patch;
+                else
+                  void change((d) => {
+                    Object.assign(d.preferences, patch);
+                  });
+              }}
+              onAdd={merge}
+              onGame={(id) => (gameId = id)}
+            />
+          {:else if data && view === 'plan'}{@render planContent()}
+          {:else if data && view === 'trends'}{#await trends()}<p class="loading">
+                Loading charts…
+              </p>{:then module}<module.default
+                {data}
+                onGame={(id) => (gameId = id)}
+              />{:catch}<Alert.Root variant="destructive"
+                ><Alert.Description>Could not load charts. Reload to try again.</Alert.Description
+                ></Alert.Root
+              >{/await}
+          {:else}<Card.Root
+              ><Card.Header><Card.Title>How Achievement Atlas works</Card.Title></Card.Header
+              ><Card.Content class="space-y-4"
+                ><p>
+                  Your data and plans are saved in this browser, with no account or automatic cloud
+                  sync. Export a combined backup to keep a copy or move devices.
+                </p>
+                <p>
+                  Games with at least one unlocked achievement count toward the completion average.
+                  Each game is rounded down before averaging. {data
+                    ? `Your current average is ${averageCompletion(data.games).mean.toFixed(2)}%.`
+                    : ''}
+                </p>
+                <p>
+                  Plans preserve completed and unavailable targets until you remove them. Only
+                  available locked targets affect projected completion. Global unlock rate describes
+                  rarity, not difficulty.
+                </p>
+                <p>
+                  Quick refresh checks new, changed and recently played games. Full recheck checks
+                  the entire library. Both require your action, and imports pause when this tab is
+                  hidden. Browser warnings cannot prevent all interruptions.
+                </p>
+                <p>
+                  Public profile and game identifiers pass through the server to Steam. The app’s
+                  API key stays on the server. Imported files are processed locally. Reopening the
+                  app may require internet.
+                </p>
+                <Button variant="outline" onclick={() => (guide = true)}
+                  >Collector instructions</Button
+                ></Card.Content
+              ></Card.Root
+            >{/if}
+        </main>
+        {#if docked}<aside class="docked-plan">{@render planContent(true)}</aside>{/if}
+      </div>
+    {/if}
+    <footer class="site-footer">
+      <span>Achievement Atlas</span><span>Not affiliated with Valve · Data from Steam</span>
+    </footer>
+  </Sidebar.Inset>
+</Sidebar.Provider>
 {#snippet planContent(showHeading = false)}{#if data}<div class="plan-controls">
       <Button variant="ghost" onclick={() => setPinned(!pinned)}
         >{pinned ? 'Unpin plan' : 'Pin on desktop'}</Button

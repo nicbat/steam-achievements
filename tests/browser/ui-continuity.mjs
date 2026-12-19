@@ -5,8 +5,9 @@ const ui = await launchUi(), p = ui.page;
 p.setDefaultTimeout(10000);
 await p.route('**/api/steam/**', r => r.fulfill({json:{enabled:false}}));
 async function nav(label) {
-  if(p.viewportSize().width > 900) await p.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:label,exact:true}).click();
-  else await p.getByLabel('Go to',{exact:true}).selectOption({label});
+  // Below 768px the shadcn sidebar is a sheet opened from the top bar.
+  if(p.viewportSize().width < 768) await p.getByRole('button',{name:'Toggle Sidebar'}).click();
+  await p.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:label,exact:true}).click();
   await p.getByRole('heading',{name:label,exact:true}).waitFor();
   assert.equal(await p.locator('#view-title').evaluate(e=>e===document.activeElement),true);
 }
