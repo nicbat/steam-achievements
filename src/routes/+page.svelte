@@ -26,6 +26,7 @@
   import * as Sidebar from '#lib/components/ui/sidebar/index.js';
   import AppSidebar from '#lib/components/AppSidebar.svelte';
   import HowItWorks from '#lib/components/HowItWorks.svelte';
+  import Welcome from '#lib/components/Welcome.svelte';
   import * as Dialog from '#lib/components/ui/dialog/index.js';
   import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
   import * as Alert from '#lib/components/ui/alert/index.js';
@@ -130,6 +131,10 @@
     { id: 'about', name: 'How it works', icon: CircleHelp }
   ];
   // Without a library, only the import, backup and help views are reachable.
+  // First visit, or no library yet and no import underway: introduce the app.
+  const welcoming = $derived(
+    !data && (view === 'import' || view === 'overview') && !importView.checkpoint
+  );
   const destinations = $derived(
     views.filter((v) => data || ['import', 'data', 'about'].includes(v.id))
   );
@@ -554,8 +559,8 @@
               <h1 id="view-title" tabindex="-1">
                 {guide
                   ? 'Collector instructions'
-                  : !data && view === 'overview'
-                    ? 'Import library'
+                  : welcoming
+                    ? 'Welcome'
                     : views.find((v) => v.id === view)?.name}
               </h1>
               {#if data}<p>
@@ -634,7 +639,15 @@
               onretry={retrySaving}
               onexportunsaved={() => exportBackup(true)}
             />
-          {:else if view === 'import' || (!data && view !== 'about')}<ImportPanel
+          {:else if view === 'import' || (!data && view !== 'about')}
+            {#if welcoming}
+              <Welcome
+                ondemo={loadDemo}
+                onguide={() => (guide = true)}
+                onbrowse={() => fileInput.click()}
+                ondropfile={(file) => void readFile(file)}
+              />
+            {/if}<ImportPanel
               state={importView}
               enabled={enabled && !!session}
               {capabilityKnown}

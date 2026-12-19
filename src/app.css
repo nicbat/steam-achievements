@@ -47,6 +47,8 @@
   --sidebar-ring: var(--ring);
 }
 @theme inline {
+  --color-gold: var(--gold);
+  --color-success: var(--success);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -158,6 +160,75 @@ small {
 .stack {
   display: grid;
   gap: 24px;
+}
+
+/* Welcome: first visit with no library */
+.welcome {
+  display: grid;
+  gap: 28px;
+  margin-bottom: 28px;
+}
+.welcome-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 36px;
+  align-items: center;
+}
+.welcome-title {
+  font-size: clamp(28px, 4vw, 40px);
+  line-height: 1.12;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.welcome-lede {
+  margin-top: 14px;
+  max-width: 52ch;
+  color: var(--muted-foreground);
+  font-size: 17px;
+}
+.welcome-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+.welcome-features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.welcome-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 14px 18px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--muted-foreground);
+  text-align: left;
+}
+.welcome-drop:hover,
+.welcome-drop.dragging {
+  border-color: var(--primary);
+  color: var(--foreground);
+}
+.welcome-privacy {
+  margin-top: -16px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted-foreground);
+}
+@media (max-width: 900px) {
+  .welcome-hero,
+  .welcome-features {
+    grid-template-columns: 1fr;
+  }
+  .welcome-preview {
+    display: none;
+  }
 }
 code {
   font-size: 14px;
