@@ -27,6 +27,7 @@
   import AppSidebar from '#lib/components/AppSidebar.svelte';
   import HowItWorks from '#lib/components/HowItWorks.svelte';
   import Welcome from '#lib/components/Welcome.svelte';
+  import { toast } from 'svelte-sonner';
   import * as Dialog from '#lib/components/ui/dialog/index.js';
   import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
   import * as Alert from '#lib/components/ui/alert/index.js';
@@ -74,7 +75,6 @@
   let ready = $state(false),
     busy = $state(false),
     error = $state(''),
-    notice = $state(''),
     view = $state('overview'),
     guide = $state(false),
     planOpen = $state(false),
@@ -228,7 +228,9 @@
         .reload()
         .then((next) => {
           connect(next);
-          notice = 'Saved data changed in another tab. Loaded the current version.';
+          toast('Saved data changed in another tab. Loaded the current version.', {
+            duration: 10000
+          });
         })
         .catch(failed);
     });
@@ -329,7 +331,7 @@
     a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    notice = 'Download started. Check your downloads to keep a copy.';
+    toast('Download started. Check your downloads to keep a copy.');
   }
   async function exportBackup(memory = false) {
     try {
@@ -361,7 +363,9 @@
         importView = state;
         unsaved = session?.unsaved ?? null;
       });
-      notice = 'Changes saved in this browser. Resume the import explicitly when ready.';
+      toast('Changes saved in this browser. Resume the import explicitly when ready.', {
+        duration: 10000
+      });
       error = '';
     } catch (e) {
       failed(e);
@@ -423,10 +427,11 @@
       demoData = null;
       demoItems = [];
       preview = null;
-      notice =
+      toast(
         candidate.kind === 'backup'
           ? 'Backup restored. Nothing refreshes automatically.'
-          : 'Library file opened. Existing profile plans retained. Check dates are unknown until verified.';
+          : 'Library file opened. Existing profile plans retained. Check dates are unknown until verified.'
+      );
       await navigate(dataset.active ? 'overview' : 'data');
     } catch (e) {
       failed(e);
@@ -445,7 +450,7 @@
       demoData = null;
       demoItems = [];
       confirmDelete = false;
-      notice = 'Local data deleted. Downloaded backups remain.';
+      toast('Local data deleted. Downloaded backups remain.');
       error = '';
       await navigate('import');
     } catch (e) {
@@ -464,7 +469,7 @@
       recovery = null;
       error = '';
       confirmReset = false;
-      notice = 'Browser storage reset. You can now restore a valid backup.';
+      toast('Browser storage reset. You can now restore a valid backup.', { duration: 10000 });
     } catch (e) {
       failed(e);
     } finally {
@@ -593,16 +598,7 @@
                     >{/if}
                 </div>{/if}</Alert.Root
             >{/if}
-          {#if notice}<Alert.Root role="status" class="mb-5"
-              ><div class="flex items-center justify-between gap-3">
-                <Alert.Description>{notice}</Alert.Description><Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Dismiss notification"
-                  onclick={() => (notice = '')}>×</Button
-                >
-              </div></Alert.Root
-            >{/if}
+
           {#if unsaved}<Alert.Root variant="destructive" class="mb-5"
               ><Alert.Title>Changes could not be saved</Alert.Title><Alert.Description
                 >Keep this tab open. Further import requests have stopped.</Alert.Description
