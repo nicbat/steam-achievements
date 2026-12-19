@@ -1,20 +1,20 @@
 <script lang="ts">
-  import type { Freshness } from "#lib/backup.js";
-  import { Label } from "#lib/components/ui/label/index.js";
-  import * as Dialog from "#lib/components/ui/dialog/index.js";
-  import { Badge } from "#lib/components/ui/badge/index.js";
-  import * as NativeSelect from "#lib/components/ui/native-select/index.js";
-  import { Input } from "#lib/components/ui/input/index.js";
-  import { Button } from "#lib/components/ui/button/index.js";
-  import { formatDate } from "#lib/format.js";
-  import type { Game, Achievement } from "../../types";
-  import { itemKey, type PlanItem } from "../plan";
+  import type { Freshness } from '#lib/backup.js';
+  import { Label } from '#lib/components/ui/label/index.js';
+  import * as Dialog from '#lib/components/ui/dialog/index.js';
+  import { Badge } from '#lib/components/ui/badge/index.js';
+  import * as NativeSelect from '#lib/components/ui/native-select/index.js';
+  import { Input } from '#lib/components/ui/input/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import { formatDate } from '#lib/format.js';
+  import type { Game, Achievement } from '../../types';
+  import { itemKey, type PlanItem } from '../plan';
   let {
     game,
     items,
     freshness = {},
     onToggle,
-    onClose,
+    onClose
   }: {
     game: Game | null;
     items: PlanItem[];
@@ -23,31 +23,26 @@
     onClose: () => void;
   } = $props();
 
-  let query = $state("");
-  let status = $state("all");
+  let query = $state('');
+  let status = $state('all');
   let page = $state(0);
-  $effect(() => { game?.appid; query = ""; status = "all"; });
+  $effect(() => {
+    game?.appid;
+    query = '';
+    status = 'all';
+  });
   const pageSize = 50;
   const keys = $derived(new Set(items.map(itemKey)));
   const achievements = $derived(
     (game?.achievements ?? []).filter(
       (a) =>
-        (status === "all" ||
-          (status === "locked" ? !a.unlocked : a.unlocked)) &&
-        `${a.name} ${a.description ?? ""}`
-          .toLowerCase()
-          .includes(query.toLowerCase()),
-    ),
+        (status === 'all' || (status === 'locked' ? !a.unlocked : a.unlocked)) &&
+        `${a.name} ${a.description ?? ''}`.toLowerCase().includes(query.toLowerCase())
+    )
   );
-  const pageCount = $derived(
-    Math.max(1, Math.ceil(achievements.length / pageSize)),
-  );
-  const visibleAchievements = $derived(
-    achievements.slice(page * pageSize, (page + 1) * pageSize),
-  );
-  const hoursPlayed = $derived(
-    ((game?.playtime_forever_min ?? 0) / 60).toFixed(1),
-  );
+  const pageCount = $derived(Math.max(1, Math.ceil(achievements.length / pageSize)));
+  const visibleAchievements = $derived(achievements.slice(page * pageSize, (page + 1) * pageSize));
+  const hoursPlayed = $derived(((game?.playtime_forever_min ?? 0) / 60).toFixed(1));
   $effect(() => {
     query;
     status;
@@ -56,11 +51,11 @@
   });
   function item(a: Achievement): PlanItem {
     return {
-      kind: "achievement",
+      kind: 'achievement',
       appid: game!.appid,
       game: game!.name,
       apiName: a.api_name,
-      name: a.name,
+      name: a.name
     };
   }
 </script>
@@ -83,21 +78,22 @@
             {game.achievements_unlocked} / {game.achievements_total} unlocked · {hoursPlayed}
             hours played
           </Dialog.Description>
-          <p class="muted" title={freshness[game.appid]?.noAchievementSchema ?? freshness[game.appid]?.progressUnavailable ?? freshness[game.appid]?.progress}>
+          <p
+            class="muted"
+            title={freshness[game.appid]?.noAchievementSchema ??
+              freshness[game.appid]?.progressUnavailable ??
+              freshness[game.appid]?.progress}
+          >
             {freshness[game.appid]?.noAchievementSchema
-                  ? `No achievement schema · Checked ${formatDate(freshness[game.appid].noAchievementSchema!)}`
-                  : freshness[game.appid]?.progressUnavailable
-                    ? `Progress unavailable · Checked ${formatDate(freshness[game.appid].progressUnavailable!)}`
-                    : freshness[game.appid]?.progress
-              ? `Checked with Steam ${formatDate(freshness[game.appid].progress!)}`
-              : "Not checked with Steam"}
+              ? `No achievement schema · Checked ${formatDate(freshness[game.appid].noAchievementSchema!)}`
+              : freshness[game.appid]?.progressUnavailable
+                ? `Progress unavailable · Checked ${formatDate(freshness[game.appid].progressUnavailable!)}`
+                : freshness[game.appid]?.progress
+                  ? `Checked with Steam ${formatDate(freshness[game.appid].progress!)}`
+                  : 'Not checked with Steam'}
           </p>
         </div>
-        <Button
-          variant="outline"
-          onclick={onClose}
-          aria-label="Close game details">×</Button
-        >
+        <Button variant="outline" onclick={onClose} aria-label="Close game details">×</Button>
       </header>
       <div class="filters">
         <div class="field grow">
@@ -109,15 +105,13 @@
           />
         </div>
         <div class="field">
-          <Label for="game-achievement-status">Achievement status</Label
-          ><NativeSelect.Root
+          <Label for="game-achievement-status">Achievement status</Label><NativeSelect.Root
             id="game-achievement-status"
             aria-label="Achievement status"
             bind:value={status}
-            ><NativeSelect.Option value="all"
-              >All achievements</NativeSelect.Option
-            ><NativeSelect.Option value="locked">Locked</NativeSelect.Option
-            ><NativeSelect.Option value="unlocked">Unlocked</NativeSelect.Option
+            ><NativeSelect.Option value="all">All achievements</NativeSelect.Option
+            ><NativeSelect.Option value="locked">Locked</NativeSelect.Option><NativeSelect.Option
+              value="unlocked">Unlocked</NativeSelect.Option
             ></NativeSelect.Root
           >
         </div>
@@ -140,35 +134,41 @@
               {#if achievement.description}<p>{achievement.description}</p>{/if}
               <small
                 >{achievement.global_completion_rate_pct == null
-                  ? "Global rate unavailable"
+                  ? 'Global rate unavailable'
                   : `${achievement.global_completion_rate_pct.toFixed(1)}% of players`}{achievement.unlock_time
                   ? ` · ${new Date(achievement.unlock_time).toLocaleDateString()}`
-                  : ""}</small
+                  : ''}</small
               >
             </div>
-            {#if achievement.unlocked}<Badge variant="secondary">Unlocked</Badge
-              >{:else}<Button
+            {#if achievement.unlocked}<Badge variant="secondary">Unlocked</Badge>{:else}<Button
                 variant="outline"
                 aria-pressed={planned}
-                aria-label={`${planned ? "Remove" : "Add"} ${achievement.name} ${planned ? "from" : "to"} plan`}
+                aria-label={`${planned ? 'Remove' : 'Add'} ${achievement.name} ${planned ? 'from' : 'to'} plan`}
                 onclick={() => onToggle(item(achievement))}
-                >{planned ? "✓ Planned" : "Add to plan"}</Button
+                >{planned ? '✓ Planned' : 'Add to plan'}</Button
               >{/if}
           </article>
-        {:else}{#if query || status !== "all"}<div class="empty"><p>No matching achievements.</p><Button variant="outline" onclick={()=>{query="";status="all";}}>Clear filters</Button></div>{:else}<p class="empty">No achievement details are available for this game.</p>{/if}{/each}
+        {:else}{#if query || status !== 'all'}<div class="empty">
+              <p>No matching achievements.</p>
+              <Button
+                variant="outline"
+                onclick={() => {
+                  query = '';
+                  status = 'all';
+                }}>Clear filters</Button
+              >
+            </div>{:else}<p class="empty">
+              No achievement details are available for this game.
+            </p>{/if}{/each}
       </div>
       {#if achievements.length > pageSize}
         <nav class="pagination" aria-label="Achievement pages">
-          <Button
-            variant="outline"
-            disabled={page === 0}
-            onclick={() => (page -= 1)}>Previous</Button
+          <Button variant="outline" disabled={page === 0} onclick={() => (page -= 1)}
+            >Previous</Button
           ><span aria-live="polite"
             >Page {page + 1} of {pageCount} · {achievements.length} achievements</span
-          ><Button
-            variant="outline"
-            disabled={page + 1 >= pageCount}
-            onclick={() => (page += 1)}>Next</Button
+          ><Button variant="outline" disabled={page + 1 >= pageCount} onclick={() => (page += 1)}
+            >Next</Button
           >
         </nav>
       {/if}

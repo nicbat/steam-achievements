@@ -1,27 +1,35 @@
 <script lang="ts">
-  import type { AchievementSort as Sort, AchievementFilter as Filter } from "../view-state";
-  import * as Collapsible from "#lib/components/ui/collapsible/index.js";
-  import * as ToggleGroup from "#lib/components/ui/toggle-group/index.js";
-  import * as Pagination from "#lib/components/ui/pagination/index.js";
-  import { Label } from "#lib/components/ui/label/index.js";
-  import * as Card from "#lib/components/ui/card/index.js";
-  import * as Table from "#lib/components/ui/table/index.js";
-  import * as NativeSelect from "#lib/components/ui/native-select/index.js";
-  import { Input } from "#lib/components/ui/input/index.js";
-  import { Button } from "#lib/components/ui/button/index.js";
-  import type { SteamData } from "../../types";
-  import { flattenAchievements, type AchievementRow } from "../derive";
-  import { computeImpactByApp, itemKey, type PlanItem } from "../plan";
-  import { formatDate, pctRate, signed2, signed5 } from "../format";
+  import type { AchievementSort as Sort, AchievementFilter as Filter } from '../view-state';
+  import * as Collapsible from '#lib/components/ui/collapsible/index.js';
+  import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
+  import * as Pagination from '#lib/components/ui/pagination/index.js';
+  import { Label } from '#lib/components/ui/label/index.js';
+  import * as Card from '#lib/components/ui/card/index.js';
+  import * as Table from '#lib/components/ui/table/index.js';
+  import * as NativeSelect from '#lib/components/ui/native-select/index.js';
+  import { Input } from '#lib/components/ui/input/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import type { SteamData } from '../../types';
+  import { flattenAchievements, type AchievementRow } from '../derive';
+  import { computeImpactByApp, itemKey, type PlanItem } from '../plan';
+  import { formatDate, pctRate, signed2, signed5 } from '../format';
 
   let {
-    query = $bindable(""), filter = $bindable<Filter>("all"), sort = $bindable<Sort>("rarity"), ascending = $bindable(false), page = $bindable(0),
+    query = $bindable(''),
+    filter = $bindable<Filter>('all'),
+    sort = $bindable<Sort>('rarity'),
+    ascending = $bindable(false),
+    page = $bindable(0),
     data,
     items,
     onToggle,
-    onGame,
+    onGame
   }: {
-    query?: string; filter?: Filter; sort?: Sort; ascending?: boolean; page?: number;
+    query?: string;
+    filter?: Filter;
+    sort?: Sort;
+    ascending?: boolean;
+    page?: number;
     data: SteamData;
     items: PlanItem[];
     onToggle: (item: PlanItem) => void;
@@ -29,11 +37,11 @@
   } = $props();
   const pageSize = 50;
   const filters: { value: Filter; label: string }[] = [
-    { value: "all", label: "All" },
-    { value: "unlocked", label: "Unlocked" },
-    { value: "locked", label: "Locked" },
-    { value: "rare", label: "Under 5%" },
-    { value: "recent", label: "Recent unlocks" },
+    { value: 'all', label: 'All' },
+    { value: 'unlocked', label: 'Unlocked' },
+    { value: 'locked', label: 'Locked' },
+    { value: 'rare', label: 'Under 5%' },
+    { value: 'recent', label: 'Recent unlocks' }
   ];
   let all = $derived(flattenAchievements(data));
   let impact = $derived(computeImpactByApp(data.games, items));
@@ -45,56 +53,50 @@
         (!q ||
           a.name.toLowerCase().includes(q) ||
           a.game.toLowerCase().includes(q) ||
-          (a.description ?? "").toLowerCase().includes(q)) &&
-        (filter === "all" ||
-          (filter === "unlocked" && a.unlocked) ||
-          (filter === "locked" && !a.unlocked) ||
-          (filter === "rare" && a.globalRate != null && a.globalRate < 5) ||
-          (filter === "recent" && a.unlocked && !!a.unlockTime)),
+          (a.description ?? '').toLowerCase().includes(q)) &&
+        (filter === 'all' ||
+          (filter === 'unlocked' && a.unlocked) ||
+          (filter === 'locked' && !a.unlocked) ||
+          (filter === 'rare' && a.globalRate != null && a.globalRate < 5) ||
+          (filter === 'recent' && a.unlocked && !!a.unlockTime))
     );
     return result.sort((a, b) => {
       let value = 0;
-      if (sort === "game") value = a.game.localeCompare(b.game);
-      if (sort === "name") value = a.name.localeCompare(b.name);
-      if (sort === "rarity") {
+      if (sort === 'game') value = a.game.localeCompare(b.game);
+      if (sort === 'name') value = a.name.localeCompare(b.name);
+      if (sort === 'rarity') {
         if (a.globalRate == null && b.globalRate != null) return 1;
         if (b.globalRate == null && a.globalRate != null) return -1;
         value = (a.globalRate ?? 0) - (b.globalRate ?? 0);
       }
-      if (sort === "impact")
+      if (sort === 'impact')
         value =
           (a.unlocked ? -Infinity : (impact.get(a.appid) ?? -Infinity)) -
           (b.unlocked ? -Infinity : (impact.get(b.appid) ?? -Infinity));
-      if (sort === "date")
-        value =
-          (Date.parse(a.unlockTime ?? "") || 0) -
-          (Date.parse(b.unlockTime ?? "") || 0);
+      if (sort === 'date')
+        value = (Date.parse(a.unlockTime ?? '') || 0) - (Date.parse(b.unlockTime ?? '') || 0);
       return (
-        (ascending ? value : -value) ||
-        a.game.localeCompare(b.game) ||
-        a.name.localeCompare(b.name)
+        (ascending ? value : -value) || a.game.localeCompare(b.game) || a.name.localeCompare(b.name)
       );
     });
   });
   let pages = $derived(Math.max(1, Math.ceil(rows.length / pageSize)));
   let currentPage = $derived(Math.min(page, pages - 1));
-  let visible = $derived(
-    rows.slice(currentPage * pageSize, (currentPage + 1) * pageSize),
-  );
+  let visible = $derived(rows.slice(currentPage * pageSize, (currentPage + 1) * pageSize));
   function planItem(a: AchievementRow): PlanItem {
     return {
-      kind: "achievement",
+      kind: 'achievement',
       appid: a.appid,
       game: a.game,
       apiName: a.apiName,
-      name: a.name,
+      name: a.name
     };
   }
   function chooseFilter(value: Filter) {
     filter = value;
     page = 0;
-    if (value === "recent") {
-      sort = "date";
+    if (value === 'recent') {
+      sort = 'date';
       ascending = false;
     }
   }
@@ -126,17 +128,16 @@
         value={sort}
         onchange={(event) => {
           sort = event.currentTarget.value as Sort;
-          ascending = sort === "name" || sort === "game";
+          ascending = sort === 'name' || sort === 'game';
           page = 0;
         }}
       >
-        <NativeSelect.Option value="rarity"
-          >Global unlock rate</NativeSelect.Option
-        ><NativeSelect.Option value="impact"
-          >Completion impact</NativeSelect.Option
+        <NativeSelect.Option value="rarity">Global unlock rate</NativeSelect.Option
+        ><NativeSelect.Option value="impact">Completion impact</NativeSelect.Option
         ><NativeSelect.Option value="name">Achievement name</NativeSelect.Option
-        ><NativeSelect.Option value="game">Game</NativeSelect.Option
-        ><NativeSelect.Option value="date">Unlock date</NativeSelect.Option>
+        ><NativeSelect.Option value="game">Game</NativeSelect.Option><NativeSelect.Option
+          value="date">Unlock date</NativeSelect.Option
+        >
       </NativeSelect.Root>
     </div>
     <Button
@@ -145,8 +146,8 @@
         ascending = !ascending;
         page = 0;
       }}
-      aria-label={ascending ? "Sort descending" : "Sort ascending"}
-      >{ascending ? "↑ Ascending" : "↓ Descending"}</Button
+      aria-label={ascending ? 'Sort descending' : 'Sort ascending'}
+      >{ascending ? '↑ Ascending' : '↓ Descending'}</Button
     >
   </div>
   <ToggleGroup.Root
@@ -162,26 +163,24 @@
     class="chips !w-full !flex-wrap !justify-start"
     aria-label="Filter achievements"
   >
-    {#each filters as f}<ToggleGroup.Item value={f.value}
-        >{f.label}</ToggleGroup.Item
-      >{/each}
+    {#each filters as f}<ToggleGroup.Item value={f.value}>{f.label}</ToggleGroup.Item>{/each}
   </ToggleGroup.Root>
   <Collapsible.Root
     ><Collapsible.Trigger class="min-h-11 text-sm text-primary underline"
       >What is impact?</Collapsible.Trigger
     ><Collapsible.Content class="text-sm muted"
-      >The change in your completion average from one more unlock, including
-      your plan.</Collapsible.Content
+      >The change in your completion average from one more unlock, including your plan.</Collapsible.Content
     ></Collapsible.Root
   >
   <div class="table-scroll responsive-data">
     <Table.Root class="data-table">
       <Table.Header
         ><Table.Row
-          ><Table.Head>Achievement</Table.Head><Table.Head>Game</Table.Head
-          ><Table.Head>Global</Table.Head><Table.Head
-            >Unlocked / impact</Table.Head
-          ><Table.Head><span class="sr-only">Plan</span></Table.Head></Table.Row
+          ><Table.Head>Achievement</Table.Head><Table.Head>Game</Table.Head><Table.Head
+            >Global</Table.Head
+          ><Table.Head>Unlocked / impact</Table.Head><Table.Head
+            ><span class="sr-only">Plan</span></Table.Head
+          ></Table.Row
         ></Table.Header
       ><Table.Body>
         {#each visible as a (a.id)}
@@ -209,41 +208,45 @@
               </div></Table.Cell
             >
             <Table.Cell data-label="Game"
-              ><Button
-                variant="link"
-                class="text-button"
-                onclick={() => onGame(a.appid)}>{a.game}</Button
+              ><Button variant="link" class="text-button" onclick={() => onGame(a.appid)}
+                >{a.game}</Button
               ></Table.Cell
             >
-            <Table.Cell data-label="Global unlock rate"
-              class={a.globalRate != null && a.globalRate < 5
-                ? "rare"
-                : undefined}>{pctRate(a.globalRate)}</Table.Cell
+            <Table.Cell
+              data-label="Global unlock rate"
+              class={a.globalRate != null && a.globalRate < 5 ? 'rare' : undefined}
+              >{pctRate(a.globalRate)}</Table.Cell
             >
-            <Table.Cell data-label={a.unlocked ? "Unlocked" : "Completion impact"}
-              >{#if a.unlocked}<span class="positive"
-                  >✓ {formatDate(a.unlockTime)}</span
+            <Table.Cell data-label={a.unlocked ? 'Unlocked' : 'Completion impact'}
+              >{#if a.unlocked}<span class="positive">✓ {formatDate(a.unlockTime)}</span
                 >{:else if change != null}<span
                   class:positive={change >= 0.005}
                   class:negative={change <= -0.005}
                   title={`Exact impact: ${signed5(change)} percentage points`}
-                  >{Math.abs(change) < 0.005 ? "0.00" : signed2(change)} pp</span
+                  >{Math.abs(change) < 0.005 ? '0.00' : signed2(change)} pp</span
                 >{:else}—{/if}</Table.Cell
             >
             <Table.Cell
               >{#if !a.unlocked}<Button
                   size="sm"
-                  variant={selected ? "secondary" : "outline"}
+                  variant={selected ? 'secondary' : 'outline'}
                   aria-pressed={selected}
-                  aria-label={`${selected ? "Remove" : "Add"} ${a.name} ${selected ? "from" : "to"} plan`}
-                  onclick={() => onToggle(item)}
-                  >{selected ? "✓ Planned" : "Add to plan"}</Button
+                  aria-label={`${selected ? 'Remove' : 'Add'} ${a.name} ${selected ? 'from' : 'to'} plan`}
+                  onclick={() => onToggle(item)}>{selected ? '✓ Planned' : 'Add to plan'}</Button
                 >{/if}</Table.Cell
             >
           </Table.Row>
         {:else}<Table.Row
             ><Table.Cell colspan={5} class="empty-state"
-              >No achievements match these filters. <Button variant="outline" class="mt-3" onclick={()=>{query="";filter="all";page=0;}}>Clear filters</Button></Table.Cell
+              >No achievements match these filters. <Button
+                variant="outline"
+                class="mt-3"
+                onclick={() => {
+                  query = '';
+                  filter = 'all';
+                  page = 0;
+                }}>Clear filters</Button
+              ></Table.Cell
             ></Table.Row
           >{/each}
       </Table.Body>
@@ -260,8 +263,7 @@
     <Pagination.Content class="w-full justify-between flex-wrap gap-2">
       <Pagination.Item><Pagination.Previous /></Pagination.Item>
       <Pagination.Item
-        ><span class="muted" aria-live="polite"
-          >Page {currentPage + 1} of {pages}</span
+        ><span class="muted" aria-live="polite">Page {currentPage + 1} of {pages}</span
         ></Pagination.Item
       >
       <Pagination.Item><Pagination.Next /></Pagination.Item>

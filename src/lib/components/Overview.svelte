@@ -1,25 +1,19 @@
 <script lang="ts">
-  import Artwork from "./Artwork.svelte";
-  import * as Collapsible from "#lib/components/ui/collapsible/index.js";
-  import { Progress } from "#lib/components/ui/progress/index.js";
-  import * as Card from "#lib/components/ui/card/index.js";
-  import { Button } from "#lib/components/ui/button/index.js";
-  import type { SteamData } from "../../types";
-  import {
-    averageCompletion,
-    accountAgeYears,
-    formatHours,
-    flooredRate,
-  } from "../steam";
-  import { flattenAchievements } from "../derive";
-  import { projectAverage, type PlanItem } from "../plan";
-  import { pctRate, formatDate } from "../format";
+  import Artwork from './Artwork.svelte';
+  import * as Collapsible from '#lib/components/ui/collapsible/index.js';
+  import { Progress } from '#lib/components/ui/progress/index.js';
+  import * as Card from '#lib/components/ui/card/index.js';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import type { SteamData } from '../../types';
+  import { averageCompletion, accountAgeYears, formatHours, flooredRate } from '../steam';
+  import { flattenAchievements } from '../derive';
+  import { projectAverage, type PlanItem } from '../plan';
+  import { pctRate, formatDate } from '../format';
   let {
     data,
     items,
-    onGame,
-  }: { data: SteamData; items: PlanItem[]; onGame: (appid: number) => void } =
-    $props();
+    onGame
+  }: { data: SteamData; items: PlanItem[]; onGame: (appid: number) => void } = $props();
   const avg = $derived(averageCompletion(data.games));
   const projected = $derived(projectAverage(data.games, items));
   const age = $derived(accountAgeYears(data.player.account_created));
@@ -27,7 +21,7 @@
     flattenAchievements(data)
       .filter((a) => a.unlocked && a.globalRate != null)
       .sort((a, b) => a.globalRate! - b.globalRate!)
-      .slice(0, 8),
+      .slice(0, 8)
   );
   const almost = $derived(
     data.games
@@ -35,7 +29,7 @@
         (g) =>
           g.has_achievements &&
           g.achievements_unlocked > 0 &&
-          g.achievements_unlocked < g.achievements_total,
+          g.achievements_unlocked < g.achievements_total
       )
       .sort(
         (a, b) =>
@@ -43,32 +37,32 @@
             a.achievements_unlocked -
             (b.achievements_total - b.achievements_unlocked) ||
           flooredRate(b.achievements_unlocked, b.achievements_total) -
-            flooredRate(a.achievements_unlocked, a.achievements_total),
+            flooredRate(a.achievements_unlocked, a.achievements_total)
       )
-      .slice(0, 6),
+      .slice(0, 6)
   );
   const stats = $derived([
     {
-      label: "Average completion",
+      label: 'Average completion',
       value: `${avg.mean.toFixed(2)}%`,
       detail: `${avg.countedGames} games`,
-      accent: true,
+      accent: true
     },
     {
-      label: "Perfect games",
+      label: 'Perfect games',
       value: avg.perfectGames.toLocaleString(),
-      detail: "",
+      detail: ''
     },
     {
-      label: "Achievements",
+      label: 'Achievements',
       value: data.totals.total_achievements_unlocked.toLocaleString(),
-      detail: `of ${data.totals.total_achievements.toLocaleString()} available`,
+      detail: `of ${data.totals.total_achievements.toLocaleString()} available`
     },
     {
-      label: "Time played",
+      label: 'Time played',
       value: `${formatHours(data.totals.total_playtime_hours)}h`,
-      detail: `${data.totals.owned_games.toLocaleString()} games`,
-    },
+      detail: `${data.totals.owned_games.toLocaleString()} games`
+    }
   ]);
 </script>
 
@@ -92,9 +86,7 @@
     >
   </header>
   <div class="stats">
-    {#each stats as stat}<Card.Root
-        layout="padded" class={stat.accent ? "stat accent" : "stat"}
-      >
+    {#each stats as stat}<Card.Root layout="padded" class={stat.accent ? 'stat accent' : 'stat'}>
         <h2>{stat.label}</h2>
         <strong>{stat.value}</strong>
         {#if stat.detail}<p>{stat.detail}</p>{/if}
@@ -105,27 +97,23 @@
       >About these numbers</Collapsible.Trigger
     >
     <Collapsible.Content class="muted text-sm"
-      >Steam displays {avg.displayed}%. Each game is rounded down before
-      averaging; only started games count. Snapshot collected {formatDate(
-        data.collected_at,
-      )}.</Collapsible.Content
+      >Steam displays {avg.displayed}%. Each game is rounded down before averaging; only started
+      games count. Snapshot collected {formatDate(data.collected_at)}.</Collapsible.Content
     >
   </Collapsible.Root>
   {#if items.length}<Card.Root layout="padded" class="overview-projection">
       <div>
         <strong>Your plan</strong>
         <p>
-          {items.length} achievement{items.length === 1 ? "" : "s"} across {new Set(
-            items.map((i) => i.appid),
+          {items.length} achievement{items.length === 1 ? '' : 's'} across {new Set(
+            items.map((i) => i.appid)
           ).size} games
         </p>
       </div>
       <div class="projection-value">
         {avg.mean.toFixed(2)}% <span>→</span>
         <b>{projected.mean.toFixed(2)}%</b><small
-          >{projected.mean - avg.mean >= 0 ? "+" : ""}{(
-            projected.mean - avg.mean
-          ).toFixed(2)} points</small
+          >{projected.mean - avg.mean >= 0 ? '+' : ''}{(projected.mean - avg.mean).toFixed(2)} points</small
         >
       </div>
     </Card.Root>{/if}
@@ -140,22 +128,19 @@
             variant="ghost"
             class="game-card !h-auto !block !whitespace-normal"
             onclick={() => onGame(game.appid)}
-            ><Artwork class="game-artwork" src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${game.appid}/header.jpg`} />
+            ><Artwork
+              class="game-artwork"
+              src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${game.appid}/header.jpg`}
+            />
             <div class="game-info">
               <strong>{game.name}</strong>
               <div class="game-detail">
-                <span
-                  >{game.achievements_total - game.achievements_unlocked} left</span
-                ><span
-                  >{flooredRate(
-                    game.achievements_unlocked,
-                    game.achievements_total,
-                  )}%</span
+                <span>{game.achievements_total - game.achievements_unlocked} left</span><span
+                  >{flooredRate(game.achievements_unlocked, game.achievements_total)}%</span
                 >
               </div>
               <Progress
-                value={(100 * game.achievements_unlocked) /
-                  game.achievements_total}
+                value={(100 * game.achievements_unlocked) / game.achievements_total}
                 aria-label={`${game.name} completion`}
               />
             </div></Button
@@ -172,10 +157,8 @@
             class="rare-row !h-auto !justify-start"
             onclick={() => onGame(achievement.appid)}
             title={achievement.description ?? undefined}
-            ><Artwork class="achievement-artwork" src={achievement.icon} /><span
-              class="rare-title"
-              ><strong>{achievement.name}</strong><span>{achievement.game}</span
-              ></span
+            ><Artwork class="achievement-artwork" src={achievement.icon} /><span class="rare-title"
+              ><strong>{achievement.name}</strong><span>{achievement.game}</span></span
             ><span class="rare-rate"
               >{pctRate(achievement.globalRate)}<small>of players</small></span
             ><time>{formatDate(achievement.unlockTime)}</time></Button
