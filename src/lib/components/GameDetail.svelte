@@ -6,13 +6,15 @@
   import * as NativeSelect from '#lib/components/ui/native-select/index.js';
   import { Input } from '#lib/components/ui/input/index.js';
   import { Button } from '#lib/components/ui/button/index.js';
-  import { formatDate } from '#lib/format.js';
+  import * as Tooltip from '#lib/components/ui/tooltip/index.js';
+  import { formatDate, signed2, signed5 } from '#lib/format.js';
   import type { Game, Achievement } from '../../types';
   import { itemKey, type PlanItem } from '../plan';
   let {
     game,
     items,
     freshness = {},
+    impact = null,
     onToggle,
     onClose
   }: {
@@ -20,10 +22,13 @@
     items: PlanItem[];
     /** Check dates per game; null when they are not tracked (the sample library). */
     freshness?: Freshness[string] | null;
+    /** Points one more unlock in this game adds to the average, given the plan. */
+    impact?: number | null;
     onToggle: (item: PlanItem) => void;
     onClose: () => void;
   } = $props();
 
+  let closeButton = $state<HTMLElement | null>(null);
   let query = $state('');
   let status = $state('all');
   let page = $state(0);
@@ -70,6 +75,11 @@
   <Dialog.Content
     class="game-dialog max-h-[85dvh] overflow-y-auto sm:max-w-3xl"
     showCloseButton={false}
+    onOpenAutoFocus={(e) => {
+      // Start on the close button so the impact tooltip doesn't open and take Escape.
+      e.preventDefault();
+      closeButton?.focus();
+    }}
   >
     {#if game}
       <header>
@@ -79,6 +89,18 @@
             {game.achievements_unlocked} / {game.achievements_total} unlocked · {hoursPlayed}
             hours played
           </Dialog.Description>
+          {#if impact != null && game.achievements_unlocked < game.achievements_total}
+            <p class="game-impact">
+              Each unlock ≈
+              <Tooltip.Root>
+                <Tooltip.Trigger class={impact >= 0 ? 'impact-up' : 'impact-down'}
+                  >{signed2(impact)}</Tooltip.Trigger
+                >
+                <Tooltip.Content>Exact: {signed5(impact)} points</Tooltip.Content>
+              </Tooltip.Root>
+              points on your average
+            </p>
+          {/if}
           {#if freshness}
             <p
               class="muted"
@@ -96,7 +118,12 @@
             </p>
           {/if}
         </div>
-        <Button variant="outline" onclick={onClose} aria-label="Close game details">×</Button>
+        <Button
+          bind:ref={closeButton}
+          variant="outline"
+          onclick={onClose}
+          aria-label="Close game details">×</Button
+        >
       </header>
       <div class="filters">
         <div class="field grow">

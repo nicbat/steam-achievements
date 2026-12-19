@@ -322,6 +322,24 @@ button svg {
   justify-content: space-between;
   gap: 20px;
 }
+.game-impact {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.impact-up,
+.impact-down {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+.impact-up {
+  color: var(--success);
+}
+.impact-down {
+  color: var(--destructive);
+}
 .site-footer a {
   color: var(--primary);
 }

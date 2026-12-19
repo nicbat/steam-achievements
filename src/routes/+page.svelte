@@ -33,7 +33,7 @@
   import * as Card from '#lib/components/ui/card/index.js';
   import type { SteamData } from '../types';
   import { averageCompletion, isSteamData } from '#lib/steam.js';
-  import { itemKey, type PlanItem } from '#lib/plan.js';
+  import { computeImpactByApp, itemKey, type PlanItem } from '#lib/plan.js';
   import {
     loadDataset,
     deleteDataset,
@@ -132,6 +132,9 @@
   ];
   // Without a library, only the import, backup and help views are reachable.
   // First visit, or no library yet and no import underway: introduce the app.
+  const impactByApp = $derived(
+    data ? computeImpactByApp(data.games, items) : new Map<number, number>()
+  );
   const welcoming = $derived(
     !data && (view === 'import' || view === 'overview') && !importView.checkpoint
   );
@@ -810,6 +813,7 @@
   game={activeGame}
   {items}
   freshness={demo ? null : !data ? {} : (effective.freshness[data.steamid64] ?? {})}
+  impact={impactByApp.get(gameId ?? -1) ?? null}
   onToggle={toggle}
   onClose={() => (gameId = null)}
 />
