@@ -237,10 +237,12 @@
                 >{:else if change != null}<Tooltip.Root>
                   <Tooltip.Trigger
                     class={change >= 0.005 ? 'positive' : change <= -0.005 ? 'negative' : ''}
-                    >{Math.abs(change) < 0.005 ? '0.00' : signed2(change)} pp</Tooltip.Trigger
+                    >{Math.abs(change) < 0.005 ? '0.00' : signed2(change)} pts</Tooltip.Trigger
                   >
                   <Tooltip.Content
-                    >Exact impact: {signed5(change)} percentage points</Tooltip.Content
+                    >Exact: {signed5(change)} points on your average{#if change < 0}. This would
+                      be your first unlock in the game, so it joins your average at a low
+                      percentage and pulls it down until you unlock more.{/if}</Tooltip.Content
                   >
                 </Tooltip.Root>{:else}—{/if}</Table.Cell
             >

@@ -29,12 +29,17 @@ try {
 
   // Achievements: the exact impact of a locked achievement, by hover and by keyboard focus.
   await nav('Achievements');
-  const impact = p.locator('main [data-slot="tooltip-trigger"]', { hasText: / pp$/ }).first();
+  const impact = p.locator('main [data-slot="tooltip-trigger"]', { hasText: / pts$/ }).first();
   await hover(impact);
-  await tip.filter({ hasText: /Exact impact: [+-]\d\.\d{5} percentage points/ }).waitFor();
+  await tip.filter({ hasText: /Exact: [+-]\d\.\d{5} points on your average/ }).waitFor();
   await away();
   await impact.focus();
-  await tip.filter({ hasText: /Exact impact: / }).waitFor();
+  await tip.filter({ hasText: /Exact: / }).waitFor();
+  await p.keyboard.press('Escape');
+  // A negative impact explains why unlocking would lower the average.
+  const negative = p.locator('main [data-slot="tooltip-trigger"]', { hasText: /^-\d\.\d{2} pts$/ }).first();
+  await negative.focus();
+  await tip.filter({ hasText: /first unlock in the game/ }).waitFor();
   await p.keyboard.press('Escape');
   assert.equal(await titled(), 0, 'achievements has no title attributes');
 

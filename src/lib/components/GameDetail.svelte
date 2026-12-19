@@ -101,7 +101,10 @@
                 <Tooltip.Trigger class={impact >= 0 ? 'impact-up' : 'impact-down'}
                   >{signed2(impact)}</Tooltip.Trigger
                 >
-                <Tooltip.Content>Exact: {signed5(impact)} points</Tooltip.Content>
+                <Tooltip.Content
+                  >Exact: {signed5(impact)} points on your average{#if impact < 0}. Your first unlock
+                    adds this game to your average at a low percentage.{/if}</Tooltip.Content
+                >
               </Tooltip.Root>
               points on your average
             </p>

@@ -90,7 +90,7 @@
     >
   </Card.Root>
   <p class="muted">
-    {projected.mean - base.mean >= 0 ? '+' : ''}{(projected.mean - base.mean).toFixed(2)} percentage points
+    {projected.mean - base.mean >= 0 ? '+' : ''}{(projected.mean - base.mean).toFixed(2)} points
   </p>
   <div class="plan-list">
     {#each groups as [appid, entries] (appid)}
