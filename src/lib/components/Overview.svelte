@@ -3,6 +3,7 @@
   import Artwork from './Artwork.svelte';
   import { Progress } from '#lib/components/ui/progress/index.js';
   import * as Card from '#lib/components/ui/card/index.js';
+  import * as Table from '#lib/components/ui/table/index.js';
   import { Button } from '#lib/components/ui/button/index.js';
   import type { SteamData } from '../../types';
   import { averageCompletion, accountAgeYears, formatHours, flooredRate } from '../steam';
@@ -155,32 +156,67 @@
         Start earning achievements in a game to see your next finish here.
       </p>{/if}
   </section>
-  <section class="block">
-    <div class="section-head"><div><h2>Your rarest unlocks</h2></div></div>
-    {#if rarest.length}<div class="rare-list">
-        {#each rarest as achievement}<Tooltip.Root disabled={!achievement.description}>
-            <Tooltip.Trigger>
-              {#snippet child({ props })}
-                <Button
-                  {...props}
-                  variant="ghost"
-                  class="rare-row !h-auto !justify-start"
-                  onclick={() => onGame(achievement.appid)}
-                  ><Artwork class="achievement-artwork" src={achievement.icon} /><span
-                    class="rare-title"
-                    ><strong>{achievement.name}</strong><span>{achievement.game}</span></span
-                  ><span class="rare-rate"
-                    >{pctRate(achievement.globalRate)}<small>of players</small></span
-                  ><time>{formatDate(achievement.unlockTime)}</time></Button
+  <Card.Root>
+    <Card.Header>
+      <Card.Title><h2>Your rarest unlocks</h2></Card.Title>
+      <Card.Description>Achievements you’ve earned that few other players have.</Card.Description>
+    </Card.Header>
+    <Card.Content class="responsive-data">
+      {#if rarest.length}
+        <Table.Root>
+          <Table.Header>
+            <Table.Row>
+              <Table.Head>Achievement</Table.Head>
+              <Table.Head>Game</Table.Head>
+              <Table.Head class="text-right">Players</Table.Head>
+              <Table.Head class="text-right">Unlocked</Table.Head>
+            </Table.Row>
+          </Table.Header>
+          <Table.Body>
+            {#each rarest as achievement (achievement.id)}
+              <Table.Row>
+                <Table.Cell>
+                  <div class="rare-achievement">
+                    <Artwork class="achievement-artwork" src={achievement.icon} />
+                    <div class="min-w-0">
+                      <strong>{achievement.name}</strong>
+                      {#if achievement.description}
+                        <Tooltip.Root>
+                          <Tooltip.Trigger>
+                            {#snippet child({ props })}
+                              <small {...props} class="rare-description line-clamp-1"
+                                >{achievement.description}</small
+                              >
+                            {/snippet}
+                          </Tooltip.Trigger>
+                          <Tooltip.Content class="max-w-xs">{achievement.description}</Tooltip.Content>
+                        </Tooltip.Root>
+                      {/if}
+                    </div>
+                  </div>
+                </Table.Cell>
+                <Table.Cell data-label="Game">
+                  <Button
+                    variant="link"
+                    class="text-button"
+                    onclick={() => onGame(achievement.appid)}>{achievement.game}</Button
+                  >
+                </Table.Cell>
+                <Table.Cell data-label="Players" class="rare-rate text-right"
+                  >{pctRate(achievement.globalRate)}</Table.Cell
                 >
-              {/snippet}
-            </Tooltip.Trigger>
-            <Tooltip.Content>{achievement.description}</Tooltip.Content>
-          </Tooltip.Root>{/each}
-      </div>{:else}<p class="empty">
-        Unlock achievements with global rarity data to see your collection here.
-      </p>{/if}
-  </section>
+                <Table.Cell data-label="Unlocked" class="rare-date text-right"
+                  >{formatDate(achievement.unlockTime)}</Table.Cell
+                >
+              </Table.Row>
+            {/each}
+          </Table.Body>
+        </Table.Root>
+      {:else}<p class="empty">
+          Unlock achievements with global rarity data to see your collection here.
+        </p>{/if}
+    </Card.Content>
+  </Card.Root>
 </section>
 
 <style>
@@ -326,68 +362,44 @@
     color: var(--muted-foreground);
     margin: 12px 0 8px;
   }
-  .rare-list {
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    overflow: hidden;
-  }
-  :global(.rare-row) {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    width: 100%;
-    color: inherit;
-    font: inherit;
-    text-align: left;
-    padding: 13px 18px;
-    background: var(--card);
-    border: 0;
-    border-bottom: 1px solid var(--border);
-    cursor: pointer;
-  }
-  :global(.rare-row):last-child {
-    border: 0;
-  }
   :global(.achievement-artwork) {
     width: 36px;
     height: 36px;
+    flex-shrink: 0;
     border-radius: 5px;
     object-fit: cover;
   }
-  .rare-title {
-    flex: 1;
-    min-width: 0;
+  .overview :global([data-slot='card-title'] h2) {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 650;
   }
-  .rare-title strong {
+  .rare-achievement {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .rare-achievement strong {
+    display: block;
     font-size: 14px;
     font-weight: 550;
-    display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
-  .rare-title > span {
-    font-size: 14px;
-    display: block;
-    margin-top: 4px;
+  .rare-description {
+    margin-top: 2px;
+    font-size: 13px;
     color: var(--muted-foreground);
+    white-space: normal;
   }
-  .rare-rate {
-    font-size: 14px;
+  .overview :global(.rare-rate) {
     color: var(--primary);
-    text-align: right;
   }
-  .rare-rate small {
-    display: block;
-    font-size: 14px;
+  .overview :global(.rare-date) {
     color: var(--muted-foreground);
-    margin-top: 3px;
   }
-  :global(.rare-row) time {
-    font-size: 14px;
-    color: var(--muted-foreground);
-    min-width: 95px;
-    text-align: right;
+  @media (max-width: 700px) {
+    .overview :global(.responsive-data td) {
+      text-align: left;
+    }
   }
   .empty {
     color: var(--muted-foreground);
@@ -416,9 +428,6 @@
     }
     .almost-grid {
       grid-template-columns: 1fr;
-    }
-    :global(.rare-row) time {
-      display: none;
     }
     :global(.overview-projection) {
       align-items: flex-start;

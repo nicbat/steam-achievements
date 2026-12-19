@@ -4,6 +4,7 @@
   import { Slider } from "#lib/components/ui/slider/index.js";
   import { Label } from "#lib/components/ui/label/index.js";
   import { Button } from "#lib/components/ui/button/index.js";
+  import * as Table from "#lib/components/ui/table/index.js";
 
   import type { SteamData, Game, Achievement } from "../../types";
   import { optimize } from "../optimizer";
@@ -101,6 +102,17 @@
         (a, b) => b.reach - a.reach || a.game.name.localeCompare(b.game.name),
       ),
   );
+  const nextUnlocks = $derived(
+    opt.started.slice(0, 18).flatMap((suggestion) => {
+      const game = gameMap.get(suggestion.appid)!;
+      const achievement =
+        game.achievements.find((a) => a.api_name === suggestion.easiestApi) ??
+        game.achievements.find((a) => !a.unlocked);
+      return achievement
+        ? [{ game, achievement, suggestion, candidates: asItems(game, [achievement]) }]
+        : [];
+    }),
+  );
   const easy = $derived(
     data.games
       .flatMap((game) =>
@@ -120,7 +132,7 @@
 <section class="optimizer">
   <Card.Root layout="padded" class="optimizer-summary">
     <div><small>Current average</small><strong>{base.displayed}%</strong></div>
-    <span class="arrow">→</span>
+    <span class="arrow" aria-hidden="true">→</span>
     <div>
       <small>With your plan</small><strong class="accent"
         >{projection.displayed}%</strong
@@ -134,174 +146,245 @@
       >
     </p>
   </Card.Root>
+
   <div class="columns">
-    <Card.Root layout="padded">
-      <div class="section-head">
-        <h2>Almost perfect</h2>
-        <span>{opt.nearPerfect.length} games</span>
-      </div>
-      {#each opt.nearPerfect as suggestion (suggestion.appid)}
-        {@const game = gameMap.get(suggestion.appid)!}{@const candidates =
-          lockedItems(game)}
-        <div class="suggestion">
-          <div class="row">
-            <div class="body">
+    <Card.Root>
+      <Card.Header>
+        <Card.Title><h2>Almost perfect</h2></Card.Title>
+        <Card.Description>Games a few unlocks from 100%.</Card.Description>
+        <Card.Action class="count">{opt.nearPerfect.length} games</Card.Action>
+      </Card.Header>
+      <Card.Content>
+        {#each opt.nearPerfect as suggestion (suggestion.appid)}
+          {@const game = gameMap.get(suggestion.appid)!}
+          {@const candidates = lockedItems(game)}
+          <article class="suggestion">
+            <div class="suggestion-head">
+              <div class="body">
+                <Button
+                  variant="link"
+                  class="game"
+                  onclick={() => onGame(game.appid)}>{game.name}</Button
+                >
+                <p>{suggestion.remaining} left · {suggestion.nowPct}% complete</p>
+              </div>
+              <span class="impact">{impact(candidates)}</span>
               <Button
-                variant="link"
-                class="game"
-                onclick={() => onGame(game.appid)}>{game.name}</Button
+                variant="outline"
+                disabled={planned(candidates) || !candidates.length}
+                onclick={() => add(candidates)}
+                >{planned(candidates) ? "✓ Planned" : "+ Finish"}</Button
               >
-              <p>{suggestion.remaining} left · {suggestion.nowPct}% complete</p>
             </div>
-            <span class="impact">{impact(candidates)}</span><Button
-              variant="outline"
-              disabled={planned(candidates) || !candidates.length}
-              onclick={() => add(candidates)}
-              >{planned(candidates) ? "✓ Planned" : "+ Finish"}</Button
-            >
-          </div>
-          <div class="remaining">
-            {#each game.achievements.filter((a) => !a.unlocked) as a}<span
-                >{a.name}
-                <b
-                  >{a.global_completion_rate_pct == null
-                    ? "—"
-                    : `${a.global_completion_rate_pct.toFixed(1)}%`}</b
-                ></span
-              >{/each}
-          </div>
-        </div>
-      {:else}<p class="empty">No almost-perfect games.</p>{/each}
+            <Table.Root class="remaining">
+              <Table.Header class="sr-only">
+                <Table.Row>
+                  <Table.Head>Locked achievement</Table.Head>
+                  <Table.Head>Global unlock rate</Table.Head>
+                </Table.Row>
+              </Table.Header>
+              <Table.Body>
+                {#each game.achievements.filter((a) => !a.unlocked) as a (a.api_name)}
+                  <Table.Row>
+                    <Table.Cell>{a.name}</Table.Cell>
+                    <Table.Cell class="text-right"
+                      >{a.global_completion_rate_pct == null
+                        ? "—"
+                        : `${a.global_completion_rate_pct.toFixed(1)}%`}</Table.Cell
+                    >
+                  </Table.Row>
+                {/each}
+              </Table.Body>
+            </Table.Root>
+          </article>
+        {:else}<p class="empty">No almost-perfect games.</p>{/each}
+      </Card.Content>
     </Card.Root>
-    <Card.Root layout="padded">
-      <div class="section-head">
-        <h2>Best next unlocks</h2>
-        <span>Started games</span>
-      </div>
-      {#each opt.started.slice(0, 18) as suggestion (suggestion.appid)}
-        {@const game = gameMap.get(suggestion.appid)!}{@const achievement =
-          game.achievements.find((a) => a.api_name === suggestion.easiestApi) ??
-          game.achievements.find((a) => !a.unlocked)}
-        {#if achievement}{@const candidates = asItems(game, [achievement])}
-          <div class="suggestion row">
-            <div class="body">
-              <Button
-                variant="link"
-                class="game"
-                onclick={() => onGame(game.appid)}>{game.name}</Button
-              >
-              <p>
-                {achievement.name} · {suggestion.unlocked}/{suggestion.total}
-              </p>
-            </div>
-            <span class="impact">{impact(candidates)}</span><Button
-              variant="outline"
-              disabled={planned(candidates)}
-              onclick={() => add(candidates)}
-              >{planned(candidates) ? "✓ Planned" : "Add to plan"}</Button
-            >
-          </div>{/if}
-      {:else}<p class="empty">No next unlocks found.</p>{/each}
+
+    <Card.Root>
+      <Card.Header>
+        <Card.Title><h2>Best next unlocks</h2></Card.Title>
+        <Card.Description>The easiest next achievement in games you’ve started.</Card.Description>
+      </Card.Header>
+      <Card.Content class="responsive-data">
+        {#if nextUnlocks.length}
+          <Table.Root>
+            <Table.Header>
+              <Table.Row>
+                <Table.Head>Game</Table.Head>
+                <Table.Head class="text-right">Impact</Table.Head>
+                <Table.Head><span class="sr-only">Plan</span></Table.Head>
+              </Table.Row>
+            </Table.Header>
+            <Table.Body>
+              {#each nextUnlocks as { game, achievement, suggestion, candidates } (game.appid)}
+                <Table.Row>
+                  <Table.Cell>
+                    <Button
+                      variant="link"
+                      class="game"
+                      onclick={() => onGame(game.appid)}>{game.name}</Button
+                    >
+                    <p class="detail">
+                      {achievement.name} · {suggestion.unlocked}/{suggestion.total}
+                    </p>
+                  </Table.Cell>
+                  <Table.Cell data-label="Impact" class="impact text-right"
+                    >{impact(candidates)}</Table.Cell
+                  >
+                  <Table.Cell class="text-right">
+                    <Button
+                      variant="outline"
+                      disabled={planned(candidates)}
+                      onclick={() => add(candidates)}
+                      >{planned(candidates) ? "✓ Planned" : "Add to plan"}</Button
+                    >
+                  </Table.Cell>
+                </Table.Row>
+              {/each}
+            </Table.Body>
+          </Table.Root>
+        {:else}<p class="empty">No next unlocks found.</p>{/if}
+      </Card.Content>
     </Card.Root>
   </div>
-  <Card.Root layout="padded">
-    <div class="section-head">
-      <h2>Find your next game</h2>
-      <span>{finder.length} matches</span>
-    </div>
-    <p class="muted">
-      Global unlock rates are a guide, not a difficulty rating.
-    </p>
-    <div class="sliders">
-      <div class="slider-field">
-        <Label>Minimum global unlock rate <b>{floor}%</b></Label><Slider
-          type="single"
-          id="rarity-floor"
-          aria-label="Minimum global unlock rate"
-          min={0}
-          max={100}
-          value={floor}
-          onValueChange={setFloor}
-          class="min-h-11 mt-2"
-        />
-      </div>
-      <div class="slider-field">
-        <Label>Target game completion <b>{target}%</b></Label><Slider
-          type="single"
-          id="completion-target"
-          aria-label="Target game completion"
-          min={0}
-          max={100}
-          value={target}
-          onValueChange={setTarget}
-          class="min-h-11 mt-2"
-        />
-      </div>
-      <Button variant="outline" onclick={() => setTarget(base.displayed)}
-        >Use my average</Button
+
+  <Card.Root>
+    <Card.Header>
+      <Card.Title><h2>Find your next game</h2></Card.Title>
+      <Card.Description
+        >Global unlock rates are a guide, not a difficulty rating.</Card.Description
       >
-    </div>
-    {#each finder as { game, candidates, current, reach } (game.appid)}<div
-        class="suggestion row"
-      >
-        <div class="body">
-          <Button variant="link" class="game" onclick={() => onGame(game.appid)}
-            >{game.name}</Button
-          >
-          <p>
-            {current}% → {reach}% · {candidates.length} qualifying achievements
-          </p>
+      <Card.Action class="count">{finder.length} matches</Card.Action>
+    </Card.Header>
+    <Card.Content class="responsive-data">
+      <div class="sliders">
+        <div class="slider-field">
+          <Label>Minimum global unlock rate <b>{floor}%</b></Label><Slider
+            type="single"
+            id="rarity-floor"
+            aria-label="Minimum global unlock rate"
+            min={0}
+            max={100}
+            value={floor}
+            onValueChange={setFloor}
+            class="min-h-11 mt-2"
+          />
         </div>
-        <span class="impact">{impact(candidates)}</span>
-        <div class="row controls">
-          <Button
-            variant="outline"
-            disabled={planned(candidates)}
-            onclick={() => add(candidates)}
-            >{planned(candidates) ? "✓ Planned" : "+ Reach target"}</Button
-          ><Button
-            variant="outline"
-            disabled={planned(lockedItems(game))}
-            onclick={() => add(lockedItems(game))}>Plan 100%</Button
-          >
+        <div class="slider-field">
+          <Label>Target game completion <b>{target}%</b></Label><Slider
+            type="single"
+            id="completion-target"
+            aria-label="Target game completion"
+            min={0}
+            max={100}
+            value={target}
+            onValueChange={setTarget}
+            class="min-h-11 mt-2"
+          />
         </div>
-      </div>{:else}<p class="empty">
-        Lower either threshold to find more games.
-      </p>{/each}
+        <Button variant="outline" onclick={() => setTarget(base.displayed)}
+          >Use my average</Button
+        >
+      </div>
+      {#if finder.length}
+        <Table.Root>
+          <Table.Header>
+            <Table.Row>
+              <Table.Head>Game</Table.Head>
+              <Table.Head class="text-right">Impact</Table.Head>
+              <Table.Head><span class="sr-only">Plan</span></Table.Head>
+            </Table.Row>
+          </Table.Header>
+          <Table.Body>
+            {#each finder as { game, candidates, current, reach } (game.appid)}
+              <Table.Row>
+                <Table.Cell>
+                  <Button
+                    variant="link"
+                    class="game"
+                    onclick={() => onGame(game.appid)}>{game.name}</Button
+                  >
+                  <p class="detail">
+                    {current}% → {reach}% · {candidates.length} qualifying achievements
+                  </p>
+                </Table.Cell>
+                <Table.Cell data-label="Impact" class="impact text-right"
+                  >{impact(candidates)}</Table.Cell
+                >
+                <Table.Cell>
+                  <div class="controls">
+                    <Button
+                      variant="outline"
+                      disabled={planned(candidates)}
+                      onclick={() => add(candidates)}
+                      >{planned(candidates) ? "✓ Planned" : "+ Reach target"}</Button
+                    ><Button
+                      variant="outline"
+                      disabled={planned(lockedItems(game))}
+                      onclick={() => add(lockedItems(game))}>Plan 100%</Button
+                    >
+                  </div>
+                </Table.Cell>
+              </Table.Row>
+            {/each}
+          </Table.Body>
+        </Table.Root>
+      {:else}<p class="empty">Lower either threshold to find more games.</p>{/if}
+    </Card.Content>
   </Card.Root>
-  <Card.Root layout="padded">
-    <div class="section-head">
-      <h2>Common achievements still locked</h2>
-      <span>Top {easy.length}</span>
-    </div>
-    <div class="easy-grid">
-      {#each easy as { game, achievement } (`${game.appid}:${achievement.api_name}`)}{@const candidates =
-          asItems(game, [achievement])}
-        <div class="suggestion row">
-          <div class="body">
-            <h3>{achievement.name}</h3>
-            <Button
-              variant="link"
-              class="game secondary"
-              onclick={() => onGame(game.appid)}>{game.name}</Button
-            >
-            <p>
-              {achievement.global_completion_rate_pct!.toFixed(1)}% of players · {impact(
-                candidates,
-              )} points
-            </p>
-          </div>
-          <Button
-            variant="outline"
-            disabled={planned(candidates)}
-            onclick={() => add(candidates)}
-            >{planned(candidates) ? "✓ Planned" : "Add to plan"}</Button
-          >
-        </div>{:else}<p class="empty">
-          No locked achievements with global rates.
-        </p>{/each}
-    </div>
+
+  <Card.Root>
+    <Card.Header>
+      <Card.Title><h2>Common achievements still locked</h2></Card.Title>
+      <Card.Description>Achievements most players have, that you don’t yet.</Card.Description>
+      <Card.Action class="count">Top {easy.length}</Card.Action>
+    </Card.Header>
+    <Card.Content class="responsive-data">
+      {#if easy.length}
+        <Table.Root>
+          <Table.Header>
+            <Table.Row>
+              <Table.Head>Achievement</Table.Head>
+              <Table.Head class="text-right">Players</Table.Head>
+              <Table.Head class="text-right">Impact</Table.Head>
+              <Table.Head><span class="sr-only">Plan</span></Table.Head>
+            </Table.Row>
+          </Table.Header>
+          <Table.Body>
+            {#each easy as { game, achievement } (`${game.appid}:${achievement.api_name}`)}
+              {@const candidates = asItems(game, [achievement])}
+              <Table.Row>
+                <Table.Cell>
+                  <strong class="achievement-name">{achievement.name}</strong>
+                  <Button
+                    variant="link"
+                    class="game secondary"
+                    onclick={() => onGame(game.appid)}>{game.name}</Button
+                  >
+                </Table.Cell>
+                <Table.Cell data-label="Players" class="text-right"
+                  >{achievement.global_completion_rate_pct!.toFixed(1)}%</Table.Cell
+                >
+                <Table.Cell data-label="Impact" class="impact text-right"
+                  >{impact(candidates)}</Table.Cell
+                >
+                <Table.Cell class="text-right">
+                  <Button
+                    variant="outline"
+                    disabled={planned(candidates)}
+                    onclick={() => add(candidates)}
+                    >{planned(candidates) ? "✓ Planned" : "Add to plan"}</Button
+                  >
+                </Table.Cell>
+              </Table.Row>
+            {/each}
+          </Table.Body>
+        </Table.Root>
+      {:else}<p class="empty">No locked achievements with global rates.</p>{/if}
+    </Card.Content>
   </Card.Root>
+
   <Collapsible.Root
     ><Collapsible.Trigger class="min-h-11 text-sm text-primary underline"
       >How projections work</Collapsible.Trigger
@@ -316,11 +399,6 @@
   .optimizer {
     display: grid;
     gap: 24px;
-  }
-  .muted {
-    font-size: 14px;
-    line-height: 1.6;
-    color: var(--muted-foreground);
   }
   :global(.optimizer-summary) {
     display: flex;
@@ -341,10 +419,6 @@
     letter-spacing: -0.7px;
     margin-top: 8px;
   }
-  :global(.accent),
-  .impact {
-    color: var(--primary);
-  }
   :global(.optimizer-summary) p {
     margin-left: auto;
     font-size: 14px;
@@ -352,6 +426,11 @@
   }
   :global(.optimizer-summary) p span {
     color: var(--muted-foreground);
+  }
+  :global(.accent),
+  .optimizer :global(.impact) {
+    color: var(--primary);
+    font-variant-numeric: tabular-nums;
   }
   .arrow {
     color: var(--muted-foreground);
@@ -361,106 +440,87 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 24px;
-  }
-  .section-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
+    align-items: start;
   }
   h2 {
-    font-size: 24px;
+    font-size: 22px;
+    font-weight: 650;
     margin: 0;
   }
-  .section-head > span {
+  .optimizer :global(.count) {
     font-size: 14px;
     color: var(--muted-foreground);
-  }
-  .row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
   }
   .suggestion {
     padding: 16px 0;
     border-top: 1px solid var(--border);
   }
+  .suggestion-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
   .body {
     flex: 1;
     min-width: 0;
   }
-  :global(.game) {
-    border: 0;
+  .optimizer :global(.game) {
     padding: 0;
-    background: transparent;
-    text-align: left;
+    height: auto;
+    min-height: 0;
     color: inherit;
-    font: inherit;
     font-size: 14px;
     font-weight: 600;
-    cursor: pointer;
+    text-align: left;
+    justify-content: flex-start;
   }
-  :global(.game):hover {
-    text-decoration: underline;
+  .optimizer :global(.game.secondary) {
+    display: block;
+    font-weight: 400;
+    color: var(--muted-foreground);
   }
-  .body p {
+  .body p,
+  .detail {
     font-size: 14px;
     line-height: 1.5;
     color: var(--muted-foreground);
-    margin: 5px 0 0;
+    margin: 4px 0 0;
+    white-space: normal;
   }
-  .impact {
+  .achievement-name {
+    display: block;
     font-size: 14px;
-    font-variant-numeric: tabular-nums;
   }
-  .remaining {
-    display: grid;
-    gap: 5px;
-    margin-top: 10px;
-    font-size: 14px;
+  .optimizer :global(.remaining) {
+    margin-top: 8px;
     color: var(--muted-foreground);
   }
-  .remaining span {
-    display: flex;
-    justify-content: space-between;
+  .optimizer :global(.remaining tr) {
+    border: 0;
   }
-  .remaining b {
-    font-weight: 400;
+  .optimizer :global(.remaining td) {
+    padding-block: 4px;
   }
   .sliders {
     display: flex;
     gap: 28px;
     align-items: center;
-    margin: 24px 0;
+    margin-bottom: 16px;
   }
   .slider-field {
     flex: 1;
     min-width: 0;
   }
   .sliders :global(label) {
-    flex: 1;
     font-size: 14px;
   }
   .sliders b {
-    float: right;
+    margin-left: auto;
   }
-  .sliders :global([data-slot="slider"]) {
-    width: 100%;
-    margin-top: 14px;
-    accent-color: var(--primary);
-  }
-  .easy-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 30px;
-  }
-  h3 {
-    font-size: 14px;
-    margin: 0 0 5px;
-  }
-  :global(.secondary) {
-    font-size: 14px;
-    color: var(--muted-foreground);
+  .controls {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
   }
   .empty {
     font-size: 14px;
@@ -472,38 +532,28 @@
     .columns {
       grid-template-columns: 1fr;
     }
-    .controls {
-      flex-wrap: wrap;
-      justify-content: flex-end;
+  }
+  /* Matches the global breakpoint where .responsive-data rows stack. */
+  @media (max-width: 700px) {
+    .optimizer :global(.responsive-data td) {
+      text-align: left;
     }
   }
   @media (max-width: 650px) {
     :global(.optimizer-summary) {
       gap: 16px;
-      flex-wrap: wrap;
-    }
-    :global(.optimizer-summary) strong {
-      font-size: 34px;
     }
     :global(.optimizer-summary) p {
       width: 100%;
       margin: 0;
-    }
-    .easy-grid {
-      grid-template-columns: 1fr;
     }
     .sliders {
       align-items: stretch;
       flex-direction: column;
     }
     .controls {
-      max-width: 140px;
-    }
-    .row {
-      gap: 8px;
-    }
-    .impact {
-      font-size: 14px;
+      justify-content: flex-start;
+      flex-wrap: wrap;
     }
   }
 </style>

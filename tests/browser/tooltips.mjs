@@ -22,7 +22,7 @@ try {
   assert.equal(await titled(), 0, 'overview has no title attributes');
 
   // Overview: a rarest unlock shows its description.
-  await hover(p.locator('.rare-row').first());
+  await hover(p.locator('.rare-description').first());
   await tip.first().waitFor();
   assert.ok((await tip.first().innerText()).length > 0);
   await away();
