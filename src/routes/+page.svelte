@@ -25,6 +25,7 @@
   import * as Sheet from '#lib/components/ui/sheet/index.js';
   import * as Sidebar from '#lib/components/ui/sidebar/index.js';
   import AppSidebar from '#lib/components/AppSidebar.svelte';
+  import HowItWorks from '#lib/components/HowItWorks.svelte';
   import * as Dialog from '#lib/components/ui/dialog/index.js';
   import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
   import * as Alert from '#lib/components/ui/alert/index.js';
@@ -718,38 +719,40 @@
                 ><Alert.Description>Could not load charts. Reload to try again.</Alert.Description
                 ></Alert.Root
               >{/await}
-          {:else}<Card.Root
-              ><Card.Header><Card.Title>How Achievement Atlas works</Card.Title></Card.Header
-              ><Card.Content class="space-y-4"
-                ><p>
-                  Your data and plans are saved in this browser, with no account or automatic cloud
-                  sync. Export a combined backup to keep a copy or move devices.
-                </p>
-                <p>
-                  Games with at least one unlocked achievement count toward the completion average.
-                  Each game is rounded down before averaging. {data
-                    ? `Your current average is ${averageCompletion(data.games).mean.toFixed(2)}%.`
-                    : ''}
-                </p>
-                <p>
-                  Plans preserve completed and unavailable targets until you remove them. Only
-                  available locked targets affect projected completion. Global unlock rate describes
-                  rarity, not difficulty.
-                </p>
-                <p>
-                  Quick refresh checks new, changed and recently played games. Full recheck checks
-                  the entire library. Both require your action, and imports pause when this tab is
-                  hidden. Browser warnings cannot prevent all interruptions.
-                </p>
-                <p>
-                  Public profile and game identifiers pass through the server to Steam. The app’s
-                  API key stays on the server. Imported files are processed locally. Reopening the
-                  app may require internet.
-                </p>
-                <Button variant="outline" onclick={() => (guide = true)}
-                  >Collector instructions</Button
-                ></Card.Content
-              ></Card.Root
+          {:else}<HowItWorks {data}
+              >{#snippet about()}<Card.Root
+                  ><Card.Header><Card.Title>About this app</Card.Title></Card.Header><Card.Content
+                    class="space-y-4"
+                    ><p>
+                      Your data and plans are saved in this browser, with no account or automatic
+                      cloud sync. Export a combined backup to keep a copy or move devices.
+                    </p>
+                    <p>
+                      Games with at least one unlocked achievement count toward the completion
+                      average. Each game is rounded down before averaging. {data
+                        ? `Your current average is ${averageCompletion(data.games).mean.toFixed(2)}%.`
+                        : ''}
+                    </p>
+                    <p>
+                      Plans preserve completed and unavailable targets until you remove them. Only
+                      available locked targets affect projected completion. Global unlock rate
+                      describes rarity, not difficulty.
+                    </p>
+                    <p>
+                      Quick refresh checks new, changed and recently played games. Full recheck
+                      checks the entire library. Both require your action, and imports pause when
+                      this tab is hidden. Browser warnings cannot prevent all interruptions.
+                    </p>
+                    <p>
+                      Public profile and game identifiers pass through the server to Steam. The
+                      app’s API key stays on the server. Imported files are processed locally.
+                      Reopening the app may require internet.
+                    </p>
+                    <Button variant="outline" onclick={() => (guide = true)}
+                      >Collector instructions</Button
+                    ></Card.Content
+                  ></Card.Root
+                >{/snippet}</HowItWorks
             >{/if}
         </main>
         {#if docked}<aside class="docked-plan">{@render planContent(true)}</aside>{/if}
