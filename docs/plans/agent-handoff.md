@@ -1,6 +1,6 @@
 # Current handoff
 
-Updated 2026-12-19. Start with [repository rules](../../AGENTS.md) and
+Updated 2026-12-21. Start with [repository rules](../../AGENTS.md) and
 [the contribution workflow](../../CONTRIBUTING.md). This file replaces the prior
 append-only handoff; historical migration evidence is linked from the [docs index](../README.md).
 
@@ -38,7 +38,8 @@ Follow-up branches (all pushed; no PRs opened yet):
   and radii come from tokens in `src/app.css`; see the style guide.
 - `perf/interaction-speed` (from `ui/quiet-surfaces`): library data is `$state.raw`, so it must
   be replaced, never edited in place. Optimizer sliders save once they settle, impact is
-  computed per row in constant time, and Achievements search reuses the sorted list.
+  computed per row in constant time, and Achievements search reuses the sorted list. Overlays
+  dim the page instead of blurring it, which made scrolling the game pop-up lag.
 
 Vercel creates PR previews automatically. Production rollout has not been verified in
 this audit. Do not equate a preview, build or test pass with public-import readiness.
@@ -76,11 +77,48 @@ preview deployment exists for it yet.
    and backup/restore entry points. Record exact starting states and outcomes; fix confirmed
    issues in separate commits. Do not begin another broad redesign.
 3. Actual-user comprehension, accessibility conformance and live-network performance remain
-   unproven. “Choppy” was investigated as visible layout/scroll behavior; no frame-time
-   benchmark established a general runtime performance diagnosis.
+   unproven. Local interaction speed has been measured; see the backlog below.
 4. Before public live imports, verify deployment protections and a monitored pilot using
    [deployment checks](free-tier-readiness.md) and [monitoring](vercel-monitoring.md).
    Browser accounting is not a global quota across server instances or hostile clients.
+
+## Interaction speed backlog
+
+Proposed 2026-12-21 and not started. Items 1, 3 and 4 are the suggested first slice.
+
+Timings are single runs on the local dev server in headless Chromium with 4x CPU slowdown,
+using the sample library (203 games, 8,967 achievements, 5 MB). "Saved" means that file was
+loaded as the saved library. Use them to compare changes, not as real-world figures.
+
+Worth doing:
+
+1. **Show plan changes at once.** On a saved library "Add to plan" takes about 930 ms to
+   change and "Plan 100%" about 1,090 ms, because `change()` in `src/routes/+page.svelte`
+   waits for the save. Show the change first, save in the background, and keep the existing
+   unsaved-changes recovery if the save fails.
+2. **Save only what changed.** `DatasetSession.update` clones, validates and writes the whole
+   library for every plan or preference edit. Storing plans and preferences separately avoids
+   that, but needs an IndexedDB migration and must keep revision checks, backups and recovery.
+   Do it as its own task, after item 8 shows whether it is still needed.
+3. **Start at the top after changing page.** "Next" leaves the reader at the bottom of the new
+   page on Achievements and in the game pop-up. Library pages the same way but was not checked.
+4. **Show fewer Achievements rows.** Filtering, sorting or paging freezes for 440-510 ms with
+   50 rows. Row rendering is the likely cause, not confirmed; try 25.
+
+Smaller:
+
+5. **Share one tooltip per list.** Each Achievements row creates one or two. Gain not measured.
+6. **Keep the sorted Achievements list between visits.** It is sorted again on every open.
+7. **Preload Trends and Activity** when their sidebar item is hovered or focused. Both load on
+   first open. Gain not measured.
+
+Check before release:
+
+8. Time a production build; every figure above is from the dev server.
+9. Time a large import, including the wall of game art with hundreds of games.
+
+Already smooth (median 17 ms per frame): scrolling Overview, Library, Achievements, Activity,
+Backlog, Optimizer, Trends and the game pop-up, and dragging the Optimizer sliders.
 
 ## Contracts to preserve
 
