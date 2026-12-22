@@ -79,6 +79,7 @@ screens differently for import, settings, or planning.
 - Related numbers share one `.strip`, divided by hairlines, instead of a box each.
 - Filters look like sidebar rows: quiet text, with only the selected one filled.
 - Use borders and spacing rather than repeated shadows. Only overlays need elevation.
+  Dim the page behind an overlay; never blur it, because that makes scrolling lag.
 
 ## Shared component contracts
 

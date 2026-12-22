@@ -18,6 +18,12 @@ try {
   assert.equal(await p.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Close game details');
   assert.match(await line.innerText(), /Each unlock ≈\s*\+0\.06\s*points on your average/);
 
+  // Blurring the page behind makes the browser redo it on every scrolled frame.
+  assert.equal(
+    await p.locator('[data-slot=dialog-overlay]').evaluate(e => getComputedStyle(e).backdropFilter),
+    'none'
+  );
+
   // The exact figure is available from a tooltip.
   await line.locator('.impact-up').hover();
   await p.getByText('Exact: +0.05607 points').waitFor();
