@@ -59,9 +59,7 @@ preview deployment exists for it yet.
 
 ## Next work and limits
 
-0. Push `chore/format-compressed-source` and `ui/shadcn-adoption` for review when the
-   owner agrees; pushing creates Vercel previews. (Both were pushed on 2026-12-19;
-   `feat/companion-pages` has not been pushed.)
+0. Open PRs for the follow-up branches above, in order, when the owner agrees.
 
 1. Keep this PR draft while reviewing the inherited migration and repaired interface.
 2. Continue focused acceptance checks for optimizer thresholds, plan import/export variants,
