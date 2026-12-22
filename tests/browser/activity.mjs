@@ -20,7 +20,7 @@ try {
 
   // Counts that do not depend on the browser's time zone.
   const text = await main.innerText();
-  assert.match(text, /Last 30 days\s*46\s*unlocks before Jul 14, 2026/);
+  assert.match(text, /Last 30 days\s*46\s*Jun 14, 2026 – Jul 14, 2026/);
   assert.match(text, /1,353 dated unlocks/);
   assert.match(text, /Longest streak\s*\d+ days?/);
   assert.match(text, /Busiest day\s*\d+ unlocks/);

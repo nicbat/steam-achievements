@@ -20,8 +20,18 @@
     stats.weekdays.map((count, i) => ({ label: weekdayNames[i], count }))
   );
   const hourData = $derived(stats.hours.map((count, hour) => ({ label: String(hour), count })));
+  const rangeStart = $derived(
+    new Date(Date.parse(data.collected_at) - 30 * 86400000).toISOString()
+  );
   // 24 bars are too dense to label each one; show every third hour.
   const hourTick = (label: string) => (Number(label) % 3 === 0 ? `${label}:00` : '');
+  // Round the axis up to a labelled step so no bar rises past the top gridline.
+  function axisTop(rows: { count: number }[]) {
+    const max = Math.max(1, ...rows.map((row) => row.count));
+    const step = 10 ** Math.floor(Math.log10(max)) / 5;
+    const nice = [1, 2.5, 5, 10].map((n) => n * step).find((n) => max / n <= 5) ?? max;
+    return Math.ceil(max / nice) * nice;
+  }
   const numberLabel = (value: number) => (Number.isInteger(value) ? value.toLocaleString() : '');
 
   // Day and month keys are local calendar dates; format them without a time-zone shift.
@@ -47,7 +57,7 @@
         <Card.Header>
           <Card.Description>Last 30 days</Card.Description>
           <Card.Title class="tile-value">{stats.last30Days.toLocaleString()}</Card.Title>
-          <p class="tile-detail">unlocks before {formatDate(data.collected_at)}</p>
+          <p class="tile-detail">{formatDate(rangeStart)} – {formatDate(data.collected_at)}</p>
         </Card.Header>
       </Card.Root>
       <Card.Root size="sm">
@@ -92,6 +102,7 @@
               data={weekdayData}
               x="label"
               y="count"
+              yDomain={[0, axisTop(weekdayData)]}
               series={[{ key: 'count', label: 'Unlocks', value: 'count', color: 'var(--primary)' }]}
               rule={false}
               grid={{ x: false, y: true }}
@@ -114,6 +125,7 @@
               data={hourData}
               x="label"
               y="count"
+              yDomain={[0, axisTop(hourData)]}
               series={[{ key: 'count', label: 'Unlocks', value: 'count', color: 'var(--primary)' }]}
               rule={false}
               grid={{ x: false, y: true }}
