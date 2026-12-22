@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import * as Card from '#lib/components/ui/card/index.js';
   import Play from '@lucide/svelte/icons/play';
@@ -11,12 +12,15 @@
     ondemo,
     onguide,
     onbrowse,
-    ondropfile
+    ondropfile,
+    importer
   }: {
     ondemo: () => void;
     onguide: () => void;
     onbrowse: () => void;
     ondropfile: (file: File | undefined) => void;
+    /** The profile import, shown straight after the headline when it is available. */
+    importer?: Snippet;
   } = $props();
 
   let dragging = $state(false);
@@ -64,7 +68,7 @@
         raise your completion percentage the most.
       </p>
       <div class="welcome-cta">
-        <Button size="lg" onclick={ondemo}><Play aria-hidden="true" />Explore demo</Button>
+        <Button size="lg" variant={importer ? 'outline' : 'default'} onclick={ondemo}><Play aria-hidden="true" />Explore demo</Button>
         <Button size="lg" variant="link" onclick={onguide}>Get your file in 3 steps →</Button>
       </div>
     </div>
@@ -93,6 +97,8 @@
       </Card.Root>
     </div>
   </div>
+
+  {@render importer?.()}
 
   <div class="welcome-features">
     {#each features as feature (feature.title)}

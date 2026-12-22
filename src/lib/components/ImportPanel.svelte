@@ -9,13 +9,16 @@
   import * as Card from '#lib/components/ui/card/index.js';
   import * as Alert from '#lib/components/ui/alert/index.js';
   import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
-  import * as Collapsible from '#lib/components/ui/collapsible/index.js';
+  import Artwork from './Artwork.svelte';
+  import { Check, ChevronDown, CircleAlert, Clock, LoaderCircle } from '@lucide/svelte';
+  import { averageCompletion } from '#lib/steam.js';
   import type { ImportView } from '#lib/import-controller.js';
   let {
     state: importState,
     enabled,
     capabilityKnown = true,
     profile = '',
+    input = $bindable(''),
     oncheck,
     onresume,
     onpause,
@@ -37,6 +40,8 @@
     enabled: boolean;
     capabilityKnown?: boolean;
     profile?: string;
+    /** The typed profile, kept by the page so it survives moving between layouts. */
+    input?: string;
     oncheck: (profile: string, mode: 'quick' | 'full') => void;
     onresume: () => void;
     onpause: () => void;
@@ -55,10 +60,13 @@
     /** The welcome above already offers the demo, a file drop and the collector steps. */
     introduced?: boolean;
   } = $props();
-  let input = $state(untrack(() => profile)),
-    confirm = $state<'discard' | 'allow' | 'skip' | null>(null),
+  // Start from the saved profile, without overwriting anything typed.
+  $effect(() => {
+    if (profile && !untrack(() => input)) input = profile;
+  });
+  let confirm = $state<'discard' | 'allow' | 'skip' | null>(null),
     now = $state(Date.now()),
-    showLog = $state(false);
+    open = $state<'log' | 'details' | 'games' | null>(null);
   $effect(() => {
     const timer = setInterval(() => (now = Date.now()), 1000);
     return () => clearInterval(timer);
@@ -72,9 +80,67 @@
   const budget = $derived(
     !!cp && cp.calls + (cp.phase === 'lookup' ? 3 : nextBatch(cp.operations).length) > cp.allowance
   );
+  const complete = $derived(importState.stage === 'complete');
+  const paused = $derived(['paused', 'failed'].includes(importState.stage));
+  // Only a problem gets a notice; a pause the user asked for doesn't.
+  const attention = $derived(paused && !!cp && (!!cp.blockedOperation || cp.retryAt > 0));
+  const incomplete = $derived(new Set(cp?.failures.map((f) => f.appid) ?? []).size);
+
+  // One line per game, however many of its checks were affected.
+  const problems = $derived(
+    [...new Set(cp?.failures.map((f) => f.appid) ?? [])].map((appid) => {
+      const failures = cp!.failures.filter((f) => f.appid === appid);
+      const messages = failures
+        .filter((f) => f.code !== 'user_skipped')
+        .map((f) => `${{ schema: 'details', progress: 'progress', rarity: 'rarity' }[f.kind] ?? f.kind}: ${f.message}`);
+      if (failures.some((f) => f.code === 'user_skipped'))
+        messages.push('You skipped this game after Steam denied access. Earlier results are kept.');
+      return {
+        appid,
+        name: cp?.candidate?.games.find((g) => g.appid === appid)?.name ?? `Game ${appid}`,
+        text: messages.join(' ')
+      };
+    })
+  );
+
+  const steps = ['Profile', 'Review', 'Import'];
+  const step = $derived(
+    complete ? 3 : cp?.phase === 'batch' ? 2 : importState.stage === 'review' ? 1 : 0
+  );
+  const title = $derived(
+    {
+      idle: 'Import paused',
+      checking: 'Checking your profile',
+      review: 'Ready to import',
+      running: 'Importing your library',
+      paused: 'Import paused',
+      failed: 'Import paused',
+      complete: 'Your library is ready'
+    }[importState.stage]
+  );
+  const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
+  const stats = $derived.by(() => {
+    const games = cp?.candidate?.games ?? [];
+    if (importState.stage === 'review')
+      return [
+        { label: 'Library', value: plural(games.length, 'game') },
+        { label: 'To check', value: plural(total, 'game') },
+        { label: 'Estimated API calls', value: (cp?.operations.length ?? 0).toLocaleString() }
+      ];
+    if (complete)
+      return [
+        { label: 'Games checked', value: total.toLocaleString() },
+        {
+          label: 'Achievements unlocked',
+          value: games.reduce((sum, g) => sum + g.achievements_unlocked, 0).toLocaleString()
+        },
+        { label: 'Average completion', value: `${averageCompletion(games).mean.toFixed(2)}%` }
+      ];
+    return [];
+  });
 </script>
 
-<div class="stack">
+<div class="stack import-stack" class:introduced>
   {#if !cp && importState.stage !== 'complete' && capabilityKnown && !enabled}
     <Card.Root>
       <Card.Header>
@@ -148,102 +214,129 @@
                 disabled={!enabled || inProgress}>Full recheck</Button
               >{:else}<Button type="submit" disabled={!enabled || inProgress}
                 >{importState.stage === 'checking' ? 'Checking profile…' : 'Check profile'}</Button
-              >{/if}{#if !introduced}<Button variant="outline" onclick={onfile}
-                >Open a data file</Button
-              ><Button variant="ghost" onclick={ondemo}>Explore demo</Button>{/if}
-          </div>
+              >{/if}          </div>
         </form>
       </Card.Content></Card.Root
     >
   {:else if cp}
-    <Card.Root
-      ><Card.Header
-        ><Card.Title
-          >{importState.stage === 'review'
-            ? 'Review your import'
-            : importState.stage === 'checking'
-              ? 'Checking your profile'
-              : importState.stage === 'running'
-                ? 'Importing your library'
-                : importState.stage === 'complete'
-                  ? 'Import complete'
-                  : 'Import paused'}</Card.Title
-        ><Card.Description>{cp.candidate?.player.persona_name ?? cp.profile}</Card.Description
-        ></Card.Header
-      ><Card.Content class="space-y-5">
-        {#if importState.stage === 'paused' || importState.stage === 'failed'}<p role="status">
-            {importState.reason}
-          </p>{/if}
-        {#if cp.candidate}
-          {#if importState.stage === 'review'}
-            <p>
-              {cp.mode === 'full'
+    <Card.Root class="import-card">
+      <Card.Content class="import-flow">
+        <ol class="import-steps" aria-label="Import steps">
+          {#each steps as name, index (name)}
+            <li class:done={index < step} aria-current={index === step ? 'step' : undefined}>
+              <span aria-hidden="true"
+                >{#if index < step}<Check class="size-3" />{:else}{index + 1}{/if}</span
+              >{name}
+            </li>
+          {/each}
+        </ol>
+
+        <header class="import-head">
+          {#if cp.candidate}<Artwork
+              class="import-avatar"
+              src={cp.candidate.player.avatar}
+            />{:else if importState.stage === 'checking'}<LoaderCircle
+              class="size-6 shrink-0 animate-spin text-primary"
+              aria-hidden="true"
+            />{/if}
+          <div class="min-w-0">
+            <Card.Title><h2>{title}</h2></Card.Title>
+            <p class="muted truncate">{cp.candidate?.player.persona_name ?? cp.profile}</p>
+          </div>
+        </header>
+
+        {#if attention}
+          <Alert.Root role="status" class="import-notice">
+            {#if limited}<Clock aria-hidden="true" />{:else}<CircleAlert aria-hidden="true" />{/if}
+            <Alert.Description>
+              {importState.reason}
+              {#if cp.retryAt > 0}<span class="block"
+                  >{limited
+                    ? `Resume after ${new Date(cp.retryAt).toLocaleTimeString()}.`
+                    : 'Ready to resume.'}</span
+                >{/if}
+            </Alert.Description>
+          </Alert.Root>
+        {:else if paused && !cp.candidate}
+          <p role="status">{importState.reason}</p>
+        {:else if importState.stage === 'checking'}
+          <p class="muted">Reading your public profile and game list from Steam.</p>
+        {:else if importState.stage === 'review'}
+          <p class="muted">
+            {!hasSaved
+              ? 'Next, Atlas checks your achievements game by game. You can pause at any time.'
+              : cp.mode === 'full'
                 ? 'Full recheck checks every game. Review the work below before starting.'
                 : 'Quick refresh checks new, changed and recently played games. Review the work below before starting.'}
-            </p>
-            <dl class="flex flex-wrap gap-x-10 gap-y-4">
-              <div>
-                <dt class="muted text-sm">Library</dt>
-                <dd class="text-2xl font-semibold">
-                  {cp.candidate.games.length}
-                  {cp.candidate.games.length === 1 ? 'game' : 'games'}
-                </dd>
-              </div>
-              <div>
-                <dt class="muted text-sm">To check</dt>
-                <dd class="text-2xl font-semibold">{total} {total === 1 ? 'game' : 'games'}</dd>
-              </div>
-              <div>
-                <dt class="muted text-sm">Estimated API calls</dt>
-                <dd class="text-2xl font-semibold">{cp.operations.length}</dd>
-              </div>
-            </dl>
-            {#if !cp.candidate.games.length}<Alert.Root
-                ><Alert.Title>Empty Steam library</Alert.Title><Alert.Description
-                  >Continuing replaces your saved library with an empty one. Your plans stay saved.</Alert.Description
-                ></Alert.Root
-              >{/if}
-          {:else}<div class="space-y-2">
-              <div class="flex items-baseline justify-between gap-3">
-                <strong>{done} / {total} games processed</strong><span
-                  class="text-sm text-muted-foreground tabular-nums"
-                  >{total ? Math.floor((done / total) * 100) : 100}%</span
-                >
-              </div>
-              <Progress
-                value={done}
-                max={Math.max(total, 1)}
-                class="motion-reduce:[&_[data-slot=progress-indicator]]:transition-none"
-                aria-label="Processed selected games"
-              />
-              <p class="min-h-5 text-xs text-muted-foreground" role="status">
-                {unsaved
-                  ? 'Not saved. Keep this tab open.'
-                  : importState.stage === 'complete'
-                    ? 'Library saved in this browser.'
-                    : importState.pauseRequested
-                      ? 'Finishing the current group before pausing.'
-                      : 'Progress saves automatically in this browser.'}
-              </p>
-            </div>{/if}
+          </p>
         {/if}
-        {#if importState.stage === 'paused' && cp.retryAt > 0}<p
-            class="min-h-5 text-sm text-muted-foreground"
-          >
-            {limited
-              ? `Resume after ${new Date(cp.retryAt).toLocaleTimeString()}.`
-              : 'Ready to resume.'}
-          </p>{/if}
-        <div class="row flex-wrap import-actions">
-          {#if inProgress}<Button onclick={onpause} disabled={importState.pauseRequested}
+
+        {#if cp.candidate && stats.length}
+          <dl class="import-stats">
+            {#each stats as stat (stat.label)}
+              <div>
+                <dt>{stat.label}</dt>
+                <dd>{stat.value}</dd>
+              </div>
+            {/each}
+          </dl>
+        {/if}
+        {#if importState.stage === 'review' && cp.candidate && !cp.candidate.games.length}
+          <Alert.Root>
+            <Alert.Title>Empty Steam library</Alert.Title>
+            <Alert.Description
+              >Continuing replaces your saved library with an empty one. Your plans stay saved.</Alert.Description
+            >
+          </Alert.Root>
+        {/if}
+
+        {#if cp.candidate && importState.stage !== 'review' && !complete}
+          <div class="space-y-2">
+            <div class="flex items-baseline justify-between gap-3">
+              <strong class="tabular-nums">{done} of {total} games</strong>
+              <span class="muted tabular-nums"
+                >{total ? Math.floor((done / total) * 100) : 100}%</span
+              >
+            </div>
+            <Progress
+              value={done}
+              max={Math.max(total, 1)}
+              class="h-2 motion-reduce:[&_[data-slot=progress-indicator]]:transition-none"
+              aria-label="Processed selected games"
+            />
+          </div>
+        {/if}
+        {#if cp.candidate && importState.stage !== 'review'}
+          <p class="import-saved" role="status">
+            {unsaved
+              ? 'Not saved. Keep this tab open.'
+              : complete
+                ? `Library saved in this browser.${incomplete ? ` ${plural(incomplete, 'game')} could not be fully checked; see Import details.` : ''}`
+                : importState.pauseRequested
+                  ? 'Finishing the current group before pausing.'
+                  : inProgress
+                    ? 'Keep this tab open. Progress saves as it goes.'
+                    : attention
+                      ? 'Progress is saved in this browser.'
+                      : importState.reason.replace(/^Import paused\.\s*/, '')}
+          </p>
+        {/if}
+
+        <div class="import-actions">
+          {#if inProgress}<Button
+              variant="outline"
+              onclick={onpause}
+              disabled={importState.pauseRequested}
               >{importState.pauseRequested ? 'Pausing…' : 'Pause import'}</Button
             >
           {:else if unsaved}<Button onclick={onretry}>Retry saving</Button><Button
               variant="outline"
               onclick={onexport}>Export unsaved results</Button
             >
-          {:else if importState.stage === 'complete'}<Button onclick={onsaved}>View library</Button
-            ><Button variant="outline" onclick={onnew}>Check another profile</Button>
+          {:else if complete}<Button onclick={onsaved}>View library</Button><Button
+              variant="outline"
+              onclick={onnew}>Check another profile</Button
+            >
           {:else if budget}<Button onclick={() => (confirm = 'allow')}
               >Allow up to 1,000 more calls</Button
             >
@@ -259,87 +352,95 @@
               disabled={importState.saving}
               onclick={() => (confirm = 'skip')}>Skip this game</Button
             >{/if}
-          {#if importState.stage !== 'complete'}<Button
-              variant="outline"
+          {#if hasSaved && !complete}<Button variant="ghost" onclick={onsaved}
+              >View saved library</Button
+            >{/if}
+          {#if !complete}<Button
+              variant="ghost"
+              class="import-discard"
               onclick={() => (confirm = 'discard')}
               disabled={importState.saving}>Discard import progress</Button
             >{/if}
-          {#if hasSaved && importState.stage !== 'complete'}<Button
-              variant="ghost"
-              onclick={onsaved}>View saved library</Button
-            >{/if}
         </div>
-        {#if cp.candidate && importState.stage !== 'review'}<ImportMonitor
+
+        {#if cp.candidate && importState.stage !== 'review' && !complete}<ImportMonitor
             state={importState}
           />{/if}
-        {#if cp.log?.length}
-          <section aria-label="Import activity">
-            <Collapsible.Root bind:open={showLog}>
-              <Collapsible.Trigger class="text-primary min-h-11 text-sm"
-                >{showLog ? 'Hide diagnostic log' : 'Diagnostic log'}</Collapsible.Trigger
-              >
-              <Collapsible.Content class="space-y-2">
-                <p class="text-xs text-muted-foreground">
-                  Latest {cp.log.length} events, oldest first. Updates arrive after each group of games.
-                </p>
-                <ol
-                  class="max-h-64 overflow-y-auto rounded-lg border border-border divide-y divide-border text-sm"
-                  aria-label="Recent import events"
-                >
-                  {#each cp.log as entry}<li class="space-y-1 px-3 py-2">
-                      <time class="block text-xs text-muted-foreground" datetime={entry.at}
-                        >{new Date(entry.at).toLocaleTimeString()}</time
-                      >
-                      <p class="break-words">{entry.message}</p>
-                    </li>{/each}
-                </ol>
-              </Collapsible.Content>
-            </Collapsible.Root>
-          </section>
-        {/if}
-        <Collapsible.Root
-          ><Collapsible.Trigger class="text-primary min-h-11"
-            >Import details{cp.failures.length
-              ? ` · ${cp.failures.length} unavailable`
-              : ''}</Collapsible.Trigger
-          ><Collapsible.Content class="space-y-2 text-sm text-muted-foreground"
-            ><p>
-              {cp.calls.toLocaleString()} / {cp.allowance.toLocaleString()} API calls accounted for. Unconfirmed
-              requests stay counted; retries require your action.
-            </p>
-            <p>
-              {cp.mode === 'quick'
-                ? 'Quick refresh checks new, changed and recently played games.'
-                : 'Full recheck checks every game.'} Your saved library stays available until the import
-              finishes.
-            </p>
-            {#if cp.candidate}<p>
-                SteamID: {cp.candidate.steamid64}
-              </p>{/if}{#each cp.failures as failure}<p>
-                Game {failure.appid} · {failure.kind}: {failure.message}
-              </p>{/each}</Collapsible.Content
-          ></Collapsible.Root
-        >
-      </Card.Content></Card.Root
-    >
+
+        <footer class="import-more">
+          <div>
+            {#if complete && total}{@render toggle('games', 'Checked games')}{/if}
+            {@render toggle(
+              'details',
+              `Import details${incomplete ? ` · ${incomplete} unavailable` : ''}`
+            )}
+            {#if cp.log?.length}{@render toggle('log', 'Diagnostic log')}{/if}
+          </div>
+          {#if open === 'games' && complete}
+            <ImportMonitor state={importState} />
+          {:else if open === 'log' && cp.log?.length}
+            <section aria-label="Import activity" class="space-y-2">
+              <p class="muted text-xs">
+                Latest {cp.log.length} events, oldest first. Updates arrive after each group of games.
+              </p>
+              <ol class="import-log" aria-label="Recent import events">
+                {#each cp.log as entry}<li>
+                    <time datetime={entry.at}>{new Date(entry.at).toLocaleTimeString()}</time>
+                    <span>{entry.message}</span>
+                  </li>{/each}
+              </ol>
+            </section>
+          {:else if open === 'details'}
+            <div class="space-y-2 text-sm text-muted-foreground">
+              <p>
+                {cp.calls.toLocaleString()} / {cp.allowance.toLocaleString()} API calls accounted for.
+                Unconfirmed requests stay counted; retries require your action.
+              </p>
+              {#if hasSaved && !complete}<p>
+                  {cp.mode === 'quick'
+                    ? 'Quick refresh checks new, changed and recently played games.'
+                    : 'Full recheck checks every game.'} Your saved library stays available until the
+                  import finishes.
+                </p>{/if}
+              {#if cp.candidate}<p>SteamID: {cp.candidate.steamid64}</p>{/if}
+              {#each problems as problem (problem.appid)}<p>
+                  <strong class="text-foreground">{problem.name}</strong> · {problem.text}
+                </p>{/each}
+            </div>
+          {/if}
+        </footer>
+      </Card.Content>
+    </Card.Root>
   {/if}
   {#if importState.reason && !cp}<Alert.Root
       ><Alert.Title>Import status</Alert.Title><Alert.Description
         >{importState.reason}</Alert.Description
       ></Alert.Root
     >{/if}
-  <div class="row flex-wrap">
-    <Collapsible.Root
-      ><Collapsible.Trigger class="text-primary min-h-11 text-sm">More options</Collapsible.Trigger
-      ><Collapsible.Content
-        ><Button variant="ghost" onclick={oncollector}>Collector instructions</Button>
-        <p class="muted text-sm">
-          Profile lookup uses up to 3 API calls. Files stay in this browser.
-        </p></Collapsible.Content
-      ></Collapsible.Root
-    >
-  </div>
+  {#if !cp && enabled}
+    <p class="muted text-sm">
+      Checking a profile uses up to 3 API calls. Files stay in this browser.
+    </p>
+    {#if !introduced}
+      <div class="import-alternatives">
+        <span class="muted">Or</span>
+        <Button variant="link" onclick={onfile}>Open a data file</Button>
+        <Button variant="link" onclick={oncollector}>Collector instructions</Button>
+        <Button variant="link" onclick={ondemo}>Explore demo</Button>
+      </div>
+    {/if}
+  {/if}
 </div>
+
+{#snippet toggle(id: 'log' | 'details' | 'games', label: string)}
+  <Button
+    variant="ghost"
+    size="sm"
+    aria-expanded={open === id}
+    onclick={() => (open = open === id ? null : id)}
+    ><ChevronDown class={open === id ? 'rotate-180' : ''} aria-hidden="true" />{label}</Button
+  >
+{/snippet}
 <AlertDialog.Root
   open={confirm !== null}
   onOpenChange={(v) => {
@@ -380,7 +481,179 @@
 >
 
 <style>
+  /* Long rows and bars are hard to scan at full width. */
+  .import-stack:not(.introduced) {
+    max-width: 820px;
+  }
+  .import-stack {
+    gap: 12px;
+  }
+  .import-alternatives {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    font-size: 14px;
+  }
+  .import-alternatives :global([data-slot='button']) {
+    color: var(--primary);
+  }
+  .import-stack :global(.import-flow) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .import-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    font-size: 13px;
+    color: var(--muted-foreground);
+  }
+  .import-steps li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .import-steps span {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border: 1px solid var(--input);
+    border-radius: 4px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .import-steps [aria-current] {
+    color: var(--foreground);
+    font-weight: 600;
+  }
+  .import-steps [aria-current] span {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  .import-steps .done span {
+    border-color: transparent;
+    background: var(--secondary);
+    color: var(--primary);
+  }
+  .import-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .import-head h2 {
+    line-height: 1.25;
+  }
+  .import-head :global(.import-avatar) {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    border-radius: 4px;
+  }
+  .import-stack :global(.import-notice) {
+    border-color: var(--gold);
+  }
+  .import-stack :global(.import-notice svg) {
+    color: var(--gold);
+  }
+  .import-stack :global(.import-notice [data-slot='alert-description']) {
+    color: var(--foreground);
+  }
+  .import-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-block: 1px solid var(--border);
+  }
+  .import-stats div {
+    padding: 14px 18px;
+    border-left: 1px solid var(--border);
+  }
+  .import-stats div:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .import-stats dt {
+    font-size: 13px;
+    color: var(--muted-foreground);
+  }
+  .import-stats dd {
+    font-size: 22px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  .import-saved {
+    margin-top: -10px;
+    font-size: 13px;
+    color: var(--muted-foreground);
+  }
+  .import-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
   .import-actions :global(button:first-child) {
     min-width: 144px;
+  }
+  /* The destructive action sits apart from the way forward. */
+  .import-actions :global(.import-discard) {
+    margin-left: auto;
+    color: var(--muted-foreground);
+  }
+  .import-more {
+    display: grid;
+    gap: 12px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+  .import-more > div:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-inline: -10px;
+  }
+  .import-more :global([data-slot='button']) {
+    color: var(--muted-foreground);
+  }
+  .import-log {
+    max-height: 256px;
+    overflow-y: auto;
+    font-size: 13px;
+  }
+  .import-log li {
+    display: flex;
+    gap: 14px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .import-log time {
+    flex-shrink: 0;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+  .import-log span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 600px) {
+    .import-stats {
+      grid-template-columns: 1fr;
+    }
+    .import-stats div {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-left: 0;
+    }
+    .import-stats dd {
+      font-size: 17px;
+    }
+    .import-actions :global(button) {
+      flex: 1 1 100%;
+      margin-left: 0;
+    }
   }
 </style>

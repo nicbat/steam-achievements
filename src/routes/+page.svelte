@@ -144,6 +144,7 @@
   );
   // Someone who has explored the demo has met the app; take them straight to the import tools.
   let sawDemo = $state(false);
+  let profileInput = $state('');
   // First visit, or no library yet and no import underway: introduce the app.
   const welcoming = $derived(
     !data && !sawDemo && (view === 'import' || view === 'overview') && !importView.checkpoint
@@ -562,8 +563,6 @@
               demoItems = [];
               navigate(dataset.active ? 'overview' : 'import');
             }}>{dataset.active ? 'Return to saved library' : 'Use my profile'}</Button
-          >{/if}{#if !data}<Button variant="outline" onclick={() => navigate('data')}
-            >Data & backups</Button
           >{/if}{#if data}<Button
             onclick={() => {
               if (docked) navigate('plan');
@@ -669,29 +668,10 @@
                 onguide={() => (guide = true)}
                 onbrowse={() => fileInput.click()}
                 ondropfile={(file) => void readFile(file)}
+                importer={enabled ? importPanel : undefined}
               />
-            {/if}<ImportPanel
-              state={importView}
-              enabled={enabled && !!session}
-              {capabilityKnown}
-              profile={dataset.active?.steamid64 ?? ''}
-              oncheck={check}
-              onresume={() => run(() => controller?.resume())}
-              onpause={() => controller?.pause()}
-              onskip={() => run(() => controller?.skipBlockedGame())}
-              ondiscard={() => run(() => controller?.discard())}
-              onallow={() => run(() => controller?.allowMore())}
-              onretry={retrySaving}
-              onexport={() => exportBackup(true)}
-              onfile={() => fileInput.click()}
-              ondemo={loadDemo}
-              oncollector={() => (guide = true)}
-              onsaved={() => navigate('overview')}
-              onnew={() => controller?.invalidate()}
-              hasSaved={!!dataset.active}
-              unsaved={!!unsaved}
-              introduced={welcoming}
-            />
+            {/if}
+            {#if !welcoming || !enabled}{@render importPanel()}{/if}
             {#if import.meta.env.DEV && dataset.active && !importView.checkpoint}
               <div class="mt-5 space-y-2">
                 <Button
@@ -827,6 +807,31 @@
     </footer>
   </Sidebar.Inset>
 </Sidebar.Provider>
+{#snippet importPanel()}
+  <ImportPanel
+    state={importView}
+    enabled={enabled && !!session}
+    {capabilityKnown}
+    profile={dataset.active?.steamid64 ?? ''}
+    bind:input={profileInput}
+    oncheck={check}
+    onresume={() => run(() => controller?.resume())}
+    onpause={() => controller?.pause()}
+    onskip={() => run(() => controller?.skipBlockedGame())}
+    ondiscard={() => run(() => controller?.discard())}
+    onallow={() => run(() => controller?.allowMore())}
+    onretry={retrySaving}
+    onexport={() => exportBackup(true)}
+    onfile={() => fileInput.click()}
+    ondemo={loadDemo}
+    oncollector={() => (guide = true)}
+    onsaved={() => navigate('overview')}
+    onnew={() => controller?.invalidate()}
+    hasSaved={!!dataset.active}
+    unsaved={!!unsaved}
+    introduced={welcoming}
+  />
+{/snippet}
 {#snippet planContent(showHeading = false)}{#if data}<div class="plan-controls">
       <Button variant="ghost" onclick={() => setPinned(!pinned)}
         >{pinned ? 'Unpin plan' : 'Pin on desktop'}</Button

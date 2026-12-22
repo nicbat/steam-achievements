@@ -27,8 +27,11 @@ Follow-up branches (all pushed; no PRs opened yet):
 - `ui/steam-theme` (from `feat/companion-pages`): Steam-inspired palette, default border colour
   and shadcn dark variants.
 - `ui/feedback-pass` (from `ui/steam-theme`): compact phone rows, single-action welcome page,
-  Get started before a library exists, clearer Backlog and Activity labels. Component shapes
-  (radii, stat tiles, filters, row actions) are still to be chosen by the owner.
+  Get started before a library exists, clearer Backlog and Activity labels.
+- `ui/component-shapes` (from `ui/feedback-pass`): grouped compact sidebar and a redesigned
+  import flow (steps, notices for problems, results at the end). `node
+  scripts/simulate-import.mjs` replays a full import with Steam faked; add `--watch` to drive
+  it. The wider shape direction (stat strip, corners, filters) awaits the owner's choice.
 
 Vercel creates PR previews automatically. Production rollout has not been verified in
 this audit. Do not equate a preview, build or test pass with public-import readiness.

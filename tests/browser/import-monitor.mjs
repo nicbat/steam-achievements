@@ -21,6 +21,8 @@ try{
  await p.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Import / refresh',exact:true}).click();
  await p.getByRole('button',{name:'Start import',exact:true}).click();await started;
  await ui.shoot('monitor-running-desktop');
+ // Rows fill the list exactly, so none is cut in half.
+ assert.equal(await p.getByRole('region',{name:'Selected games'}).evaluate(e=>e.clientHeight%e.querySelector('[data-game-id]').offsetHeight),0);
  await p.getByRole('button',{name:'Pause import',exact:true}).click();
  const pausing=p.getByRole('button',{name:'Pausing…',exact:true});await pausing.waitFor();assert.ok(await pausing.isDisabled());
  assert.equal(batches,1);await ui.shoot('monitor-pausing-desktop');
@@ -29,6 +31,10 @@ try{
  await p.getByRole('button',{name:'Resume import',exact:true}).waitFor();assert.equal(batches,1);
  await p.setViewportSize({width:320,height:800});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await ui.shoot('monitor-paused-mobile');
  await p.getByRole('button',{name:'Resume import',exact:true}).click();await p.getByRole('button',{name:'View library',exact:true}).waitFor();
- assert.equal(batches,2);assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await ui.shoot('monitor-complete-mobile');assert.deepEqual(ui.errors,[]);
+ assert.equal(batches,2);
+ // The finished import shows results, and refreshing again keeps the profile filled in.
+ await p.getByText('Your library is ready',{exact:true}).waitFor();await p.getByText('Achievements unlocked',{exact:true}).waitFor();
+assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await ui.shoot('monitor-complete-mobile');await p.getByRole('button',{name:'Check another profile',exact:true}).click();assert.equal(await p.getByLabel('Steam profile link or SteamID',{exact:true}).inputValue(),sample.steamid64);
+ assert.deepEqual(ui.errors,[]);
  console.log(JSON.stringify({result:'Driven running, pause during in-flight work, reload, explicit resume, completion and320px layout; zero real Steam calls.',shots:ui.shots}));
 }catch(e){console.log(await p.locator('body').innerText());throw e;}finally{release();await ui.close();}

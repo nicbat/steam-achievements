@@ -1,7 +1,7 @@
 <script lang="ts">
   import * as Tooltip from '#lib/components/ui/tooltip/index.js';
   import { tick } from 'svelte';
-  import { Check, Circle, Minus, Pause } from '@lucide/svelte';
+  import { Check, CircleAlert, CircleDashed, LoaderCircle, Minus } from '@lucide/svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import type { ImportView } from '#lib/import-controller.js';
   let { state: importState }: { state: ImportView } = $props();
@@ -13,6 +13,7 @@
     new Set(cp?.failures.filter((f) => f.code === 'user_skipped').map((f) => f.appid) ?? [])
   );
   const games = $derived(new Map(cp?.candidate?.games.map((game) => [game.appid, game]) ?? []));
+  const ROW = 40;
   let viewport: HTMLDivElement | undefined = $state();
   let following = $state(true);
   let now = $state(Date.now());
@@ -29,16 +30,16 @@
       : 0
   );
   let scrollTop = $state(0);
-  const start = $derived(Math.max(0, Math.floor(scrollTop / 64) - 3));
-  const visible = $derived(cp?.selected.slice(start, start + 12) ?? []);
+  const start = $derived(Math.max(0, Math.floor(scrollTop / ROW) - 3));
+  const visible = $derived(cp?.selected.slice(start, start + 14) ?? []);
   const firstActive = $derived(importState.activeGames?.[0]);
   async function follow() {
     following = true;
     await tick();
     const index = cp?.selected.indexOf(firstActive ?? -1) ?? -1;
     if (index >= 0 && viewport) {
-      const top = index * 64,
-        bottom = (index + Math.max(1, active.size)) * 64;
+      const top = index * ROW,
+        bottom = (index + Math.max(1, active.size)) * ROW;
       // Keep the list still while the current group remains fully visible.
       if (top < viewport.scrollTop) viewport.scrollTop = top;
       else if (bottom > viewport.scrollTop + viewport.clientHeight)
@@ -60,15 +61,15 @@
 </script>
 
 {#if cp?.selected.length}
-  <section aria-label="Game progress" class="space-y-2">
-    <div class="flex min-h-11 items-center justify-between gap-2">
+  <section aria-label="Game progress" class="import-monitor">
+    <div class="flex min-h-8 items-center justify-between gap-2">
       <h3 class="text-sm font-medium">Games</h3>
       {#if firstActive && !following}<Button variant="ghost" size="sm" onclick={follow}
           >Show current games</Button
         >{:else}<span class="text-xs text-muted-foreground"
           >{importState.stage === 'running'
             ? active.size
-              ? `Checking ${active.size} games (${elapsed}s)`
+              ? `Checking ${active.size} games${elapsed >= 5 ? ` (${elapsed}s)` : ''}`
               : importState.pauseRequested
                 ? 'Finishing…'
                 : 'Saving progress…'
@@ -81,7 +82,7 @@
     <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
     <div
       bind:this={viewport}
-      class="relative h-48 sm:h-60 overflow-y-auto rounded-lg border border-border bg-background/30 overscroll-contain"
+      class="import-games relative overflow-y-auto border-t border-border overscroll-contain"
       onpointerdown={() => (following = false)}
       onwheel={() => (following = false)}
       ontouchmove={() => (following = false)}
@@ -94,11 +95,11 @@
       role="region"
       aria-label="Selected games"
     >
-      <ul class="divide-y divide-border">
+      <ul>
         {#if start}<li
             aria-hidden="true"
             class="border-0!"
-            style:height={`${start * 64}px`}
+            style:height={`${start * ROW}px`}
           ></li>{/if}
         {#each visible as id, index (id)}
           {@const label = status(id)}
@@ -106,45 +107,65 @@
             aria-posinset={start + index + 1}
             aria-setsize={cp.selected.length}
             data-game-id={id}
-            class={['flex h-16 items-center gap-3 px-3', active.has(id) && 'bg-primary/5']}
+            class={['flex items-center gap-3 px-2', active.has(id) && 'bg-primary/10']}
+            style:height={`${ROW}px`}
           >
             <span
               class="shrink-0"
-              class:text-primary={active.has(id) || label === 'Checked'}
-              class:text-muted-foreground={!active.has(id) && label !== 'Checked'}
+              class:text-primary={active.has(id)}
+              class:text-success={label === 'Checked'}
+              class:text-gold={label === 'Needs attention'}
+              class:text-muted-foreground={!active.has(id) &&
+                !['Checked', 'Needs attention'].includes(label)}
               aria-hidden="true"
             >
-              {#if active.has(id)}<Circle
-                  class="size-4 fill-primary/20"
+              {#if active.has(id)}<LoaderCircle
+                  class="size-4 animate-spin"
                 />{:else if label === 'Checked'}<Check
                   class="size-4"
-                />{:else if label === 'Needs attention'}<Pause
+                />{:else if label === 'Needs attention'}<CircleAlert
                   class="size-4"
-                />{:else if pending.has(id)}<Circle class="size-4" />{:else}<Minus
+                />{:else if pending.has(id)}<CircleDashed class="size-4" />{:else}<Minus
                   class="size-4"
                 />{/if}
             </span>
-            <div class="min-w-0 flex-1">
+            <div class="flex min-w-0 flex-1 items-baseline justify-between gap-4">
               <Tooltip.Root>
                 <Tooltip.Trigger>
                   {#snippet child({ props })}
-                    <p {...props} class="truncate text-sm font-medium">
+                    <p {...props} class="min-w-0 truncate text-sm">
                       {games.get(id)?.name ?? `Game ${id}`}
                     </p>
                   {/snippet}
                 </Tooltip.Trigger>
                 <Tooltip.Content>{games.get(id)?.name ?? `Game ${id}`}</Tooltip.Content>
               </Tooltip.Root>
-              <p class="text-xs text-muted-foreground">{label}</p>
+              <p class="shrink-0 text-xs text-muted-foreground">{label}</p>
             </div>
           </li>
         {/each}
         {#if cp.selected.length > start + visible.length}<li
             aria-hidden="true"
             class="border-0!"
-            style:height={`${(cp.selected.length - start - visible.length) * 64}px`}
+            style:height={`${(cp.selected.length - start - visible.length) * ROW}px`}
           ></li>{/if}
       </ul>
     </div>
   </section>
 {/if}
+
+<style>
+  /* A whole number of rows, so none is cut in half. */
+  .import-monitor {
+    margin-bottom: -20px;
+  }
+  .import-games {
+    box-sizing: content-box;
+    height: 240px;
+  }
+  @media (max-width: 600px) {
+    .import-games {
+      height: 160px;
+    }
+  }
+</style>

@@ -30,7 +30,7 @@ try {
   assert.equal(saved.checkpoint,null); assert.equal(saved.active.games[0].appid,10);
   assert.ok(Number.isFinite(Date.parse(saved.freshness[sample.steamid64]['10'].noAchievementSchema)));
   await p.getByRole('button',{name:/^Import details/}).click(); await p.getByText('3 / 1,000 API calls accounted for.',{exact:false}).waitFor();
-  await p.getByRole('region',{name:'Game progress'}).getByText('No achievements',{exact:true}).waitFor();
+  await p.getByRole('button',{name:'Checked games',exact:true}).click(); await p.getByRole('region',{name:'Game progress'}).getByText('No achievements',{exact:true}).waitFor();
   await p.getByRole('button',{name:'Diagnostic log',exact:true}).click();
   await p.getByRole('region',{name:'Import activity'}).getByText(/no achievements; remaining checks skipped/).waitFor();
   await p.setViewportSize({width:320,height:800});
