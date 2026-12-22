@@ -106,7 +106,7 @@
                     adds this game to your average at a low percentage.{/if}</Tooltip.Content
                 >
               </Tooltip.Root>
-              points on your average
+              points on your average completion
             </p>
           {/if}
           {#if freshness}

@@ -73,9 +73,9 @@
     </Card.Root>
     <Card.Root size="sm">
       <Card.Header>
-        <Card.Description>Close but cold</Card.Description>
+        <Card.Description>Nearly finished</Card.Description>
         <Card.Title class="tile-value">{lists.closeButCold.length}</Card.Title>
-        <p class="tile-detail">nearly complete, not played lately</p>
+        <p class="tile-detail">{BACKLOG_RULES.closePercent}%+ done, not played lately</p>
       </Card.Header>
     </Card.Root>
     <Card.Root size="sm">
@@ -92,7 +92,7 @@
 
   <Card.Root>
     <Card.Header>
-      <Card.Title><h2>Close but cold</h2></Card.Title>
+      <Card.Title><h2>Nearly finished</h2></Card.Title>
       <Card.Description>
         At least {BACKLOG_RULES.closePercent}% complete and not played for
         {BACKLOG_RULES.coldDays} days or more.
@@ -107,7 +107,7 @@
               <Table.Head class="text-right">Completion</Table.Head>
               <Table.Head class="text-right">Achievements left</Table.Head>
               <Table.Head class="text-right">Last played</Table.Head>
-              <Table.Head><span class="sr-only">Plan</span></Table.Head>
+              <Table.Head class="text-right">Plan</Table.Head>
             </Table.Row>
           </Table.Header>
           <Table.Body>
@@ -254,7 +254,7 @@
     <p class="as-of">
       {lists.unknownLastPlayed} played game{lists.unknownLastPlayed === 1 ? ' has' : 's have'} no
       last-played date from Steam, so {lists.unknownLastPlayed === 1 ? 'it is' : 'they are'} left
-      out of Close but cold and Set aside.
+      out of Nearly finished and Set aside.
     </p>
   {/if}
 </section>

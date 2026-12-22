@@ -38,6 +38,8 @@ try {
   await p.keyboard.press('Escape');
   // A negative impact explains why unlocking would lower the average.
   const negative = p.locator('main [data-slot="tooltip-trigger"]', { hasText: /^-\d\.\d{2} pts$/ }).first();
+  // It may be the row already focused above, which would not reopen its tooltip.
+  await p.evaluate(() => document.activeElement.blur());
   await negative.focus();
   await tip.filter({ hasText: /first unlock in the game/ }).waitFor();
   await p.keyboard.press('Escape');
