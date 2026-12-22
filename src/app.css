@@ -667,10 +667,13 @@ button svg {
     overflow: hidden;
     clip-path: inset(50%);
   }
+  /* Compact record: the name on its own line, then its details, then any action. */
   .responsive-data tbody tr {
-    display: grid;
-    gap: 12px;
-    padding: 20px 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 14px;
+    padding: 8px 0 12px;
     border-bottom: 1px solid var(--border);
   }
   .responsive-data tbody tr:hover {
@@ -684,15 +687,25 @@ button svg {
     white-space: normal;
     overflow-wrap: anywhere;
   }
+  .responsive-data td:first-child {
+    flex: 0 0 100%;
+  }
+  .responsive-data td:last-child:not([data-label], :first-child) {
+    margin-left: auto;
+  }
   .responsive-data td:empty {
     display: none;
   }
+  .responsive-data td[data-label] {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+  }
   .responsive-data td[data-label]::before {
     content: attr(data-label);
-    display: block;
-    font-size: 12px;
+    flex-shrink: 0;
     color: var(--muted-foreground);
-    margin-bottom: 4px;
   }
   .responsive-data .achievement-cell {
     align-items: start;
@@ -710,7 +723,13 @@ button svg {
     white-space: normal;
   }
   .responsive-data .completion-cell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     min-width: 0;
+  }
+  .responsive-data .completion-cell [data-slot="progress"] {
+    width: 56px;
   }
 }
 
