@@ -56,6 +56,21 @@ try {
       }
     }
   }
+  // Desktop rows: hover is quieter than selection, and focus draws one ring inside the row.
+  await p.setViewportSize({ width: 1440, height: 900 });
+  const row = nav.getByRole('button', { name: 'Backlog', exact: true });
+  const background = locator => locator.evaluate(e => getComputedStyle(e).backgroundColor);
+  await row.hover();
+  await p.waitForTimeout(300);
+  assert.notEqual(await background(row), await background(nav.locator('[aria-current="page"]')));
+  await nav.getByRole('button', { name: 'Activity', exact: true }).focus();
+  await p.keyboard.press('Tab');
+  const focus = await row.evaluate(e => {
+    const s = getComputedStyle(e);
+    return { focused: e === document.activeElement, shadow: s.boxShadow, offset: parseFloat(s.outlineOffset) };
+  });
+  assert.deepEqual(focus, { focused: true, shadow: 'none', offset: -3 });
+
   assert.deepEqual(ui.errors, []);
   console.log('Sidebar navigation: selection visible without hover; phone sheet opens, navigates and closes at 390px and 320px.');
 } finally {

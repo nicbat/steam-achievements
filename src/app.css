@@ -37,8 +37,8 @@
   --chart-2: var(--gold);
   --chart-3: var(--success);
   --gold: #e5b143;
-  /* The sidebar shares the app canvas; selection uses the secondary surface. */
-  --sidebar: var(--background);
+  /* The sidebar sits slightly above the canvas; selection uses the secondary surface. */
+  --sidebar: #1c2029;
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
@@ -331,13 +331,54 @@ button svg {
   padding: 0 20px;
   border-bottom: 1px solid var(--border);
 }
-[data-slot="sidebar-content"] {
-  padding-top: 20px;
+/* Compact, borderless rows in groups divided by a hairline. */
+[data-slot="sidebar-group"] {
+  padding: 10px 8px;
 }
-/* Match the shared 44px control target from the style guide. */
+[data-slot="sidebar-group"] + [data-slot="sidebar-group"] {
+  border-top: 1px solid var(--sidebar-border);
+}
+[data-slot="sidebar-group-label"] {
+  height: 26px;
+  color: var(--muted-foreground);
+}
+[data-slot="sidebar-menu"] {
+  gap: 1px;
+}
 [data-slot="sidebar-menu-button"] {
-  min-height: 44px;
-  font-size: 15px;
+  min-height: 34px;
+  padding: 0 10px;
+  gap: 10px;
+  border-radius: 4px;
+  font-size: 14px;
+}
+[data-slot="sidebar-menu-button"] svg {
+  color: var(--muted-foreground);
+}
+/* Hover is quieter than the selected row, so only one row ever looks selected. */
+[data-slot="sidebar-menu-button"]:hover:not([data-active="true"]) {
+  background: color-mix(in srgb, var(--secondary) 40%, transparent);
+}
+[data-slot="sidebar-menu-button"][data-active="true"] svg {
+  color: var(--primary);
+}
+/* One focus ring, drawn inside the row so it never overlaps its neighbours. */
+[data-slot="sidebar-menu-button"]:focus-visible {
+  outline-offset: -3px;
+  box-shadow: none;
+}
+.sidebar-count {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+/* Touch layouts keep the 44px target. */
+@media (max-width: 767px), (pointer: coarse) {
+  [data-slot="sidebar-menu-button"] {
+    min-height: 44px;
+    font-size: 15px;
+  }
 }
 .sidebar-status {
   padding: 0 8px 12px;

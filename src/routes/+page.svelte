@@ -151,7 +151,10 @@
   // Without a library there is nothing to refresh: only import, backup and help are reachable.
   const destinations = $derived(
     data
-      ? views
+      ? views.map((v) => ({
+          ...v,
+          count: v.id === 'library' ? data.games.length : v.id === 'plan' ? items.length : undefined
+        }))
       : views
           .filter((v) => ['import', 'data', 'about'].includes(v.id))
           .map((v) =>

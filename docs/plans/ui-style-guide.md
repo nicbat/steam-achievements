@@ -106,7 +106,8 @@ accessible name. Game artwork and achievement icons are content; provide consist
 size without inventing unrelated emoji styles across screens.
 
 Use one focus treatment: visible 3px gold outline with 3–4px offset, never clipped or hidden.
-Avoid combining several competing outline/ring systems. Route changes focus the heading;
+Avoid combining several competing outline/ring systems. Sidebar rows are the exception: the
+same outline sits inside the row, because rows touch. They are 34px tall with a mouse, 44px on touch. Route changes focus the heading;
 modals restore focus on close. Honor reduced motion; no decorative automatic animation.
 
 ## Shared language and data formatting
