@@ -29,7 +29,8 @@ Follow-up branches (all pushed; no PRs opened yet):
 - `ui/feedback-pass` (from `ui/steam-theme`): compact phone rows, single-action welcome page,
   Get started before a library exists, clearer Backlog and Activity labels.
 - `ui/component-shapes` (from `ui/feedback-pass`): grouped compact sidebar and a redesigned
-  import flow (steps, notices for problems, results at the end). `node
+  import flow (steps, notices for problems, a wall of game art that lights up as games are
+  checked, live totals and rarest find, results at the end). `node
   scripts/simulate-import.mjs` replays a full import with Steam faked; add `--watch` to drive
   it. The wider shape direction (stat strip, corners, filters) awaits the owner's choice.
 

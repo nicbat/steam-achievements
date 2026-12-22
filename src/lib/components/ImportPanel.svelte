@@ -9,8 +9,12 @@
   import * as Card from '#lib/components/ui/card/index.js';
   import * as Alert from '#lib/components/ui/alert/index.js';
   import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
+  import { fly } from 'svelte/transition';
+  import { prefersReducedMotion } from 'svelte/motion';
   import Artwork from './Artwork.svelte';
-  import { Check, ChevronDown, CircleAlert, Clock, LoaderCircle } from '@lucide/svelte';
+  import CountUp from './CountUp.svelte';
+  import { pctRate } from '#lib/format.js';
+  import { Check, ChevronDown, CircleAlert, Clock } from '@lucide/svelte';
   import { averageCompletion } from '#lib/steam.js';
   import type { ImportView } from '#lib/import-controller.js';
   let {
@@ -86,13 +90,28 @@
   const attention = $derived(paused && !!cp && (!!cp.blockedOperation || cp.retryAt > 0));
   const incomplete = $derived(new Set(cp?.failures.map((f) => f.appid) ?? []).size);
 
+  // The rarest unlock seen so far, so there is something of yours to look at while waiting.
+  const rarest = $derived.by(() => {
+    let best: { name: string; icon: string | null; rate: number; game: string } | null = null;
+    for (const game of cp?.candidate?.games ?? [])
+      for (const a of game.achievements) {
+        const rate = a.global_completion_rate_pct;
+        if (a.unlocked && rate != null && rate > 0 && (!best || rate < best.rate))
+          best = { name: a.name, icon: a.icon, rate, game: game.name };
+      }
+    return best;
+  });
+
   // One line per game, however many of its checks were affected.
   const problems = $derived(
     [...new Set(cp?.failures.map((f) => f.appid) ?? [])].map((appid) => {
       const failures = cp!.failures.filter((f) => f.appid === appid);
       const messages = failures
         .filter((f) => f.code !== 'user_skipped')
-        .map((f) => `${{ schema: 'details', progress: 'progress', rarity: 'rarity' }[f.kind] ?? f.kind}: ${f.message}`);
+        .map(
+          (f) =>
+            `${{ schema: 'details', progress: 'progress', rarity: 'rarity' }[f.kind] ?? f.kind}: ${f.message}`
+        );
       if (failures.some((f) => f.code === 'user_skipped'))
         messages.push('You skipped this game after Steam denied access. Earlier results are kept.');
       return {
@@ -127,15 +146,22 @@
         { label: 'To check', value: plural(total, 'game') },
         { label: 'Estimated API calls', value: (cp?.operations.length ?? 0).toLocaleString() }
       ];
-    if (complete)
+    if (cp?.candidate) {
+      const average = averageCompletion(games);
       return [
-        { label: 'Games checked', value: total.toLocaleString() },
         {
           label: 'Achievements unlocked',
-          value: games.reduce((sum, g) => sum + g.achievements_unlocked, 0).toLocaleString()
+          count: games.reduce((sum, g) => sum + g.achievements_unlocked, 0)
         },
-        { label: 'Average completion', value: `${averageCompletion(games).mean.toFixed(2)}%` }
+        { label: 'Perfect games', count: average.perfectGames },
+        {
+          label: complete ? 'Average completion' : 'Average so far',
+          count: average.mean,
+          decimals: 2,
+          suffix: '%'
+        }
       ];
+    }
     return [];
   });
 </script>
@@ -214,7 +240,8 @@
                 disabled={!enabled || inProgress}>Full recheck</Button
               >{:else}<Button type="submit" disabled={!enabled || inProgress}
                 >{importState.stage === 'checking' ? 'Checking profile…' : 'Check profile'}</Button
-              >{/if}          </div>
+              >{/if}
+          </div>
         </form>
       </Card.Content></Card.Root
     >
@@ -235,10 +262,10 @@
           {#if cp.candidate}<Artwork
               class="import-avatar"
               src={cp.candidate.player.avatar}
-            />{:else if importState.stage === 'checking'}<LoaderCircle
-              class="size-6 shrink-0 animate-spin text-primary"
+            />{:else if importState.stage === 'checking'}<span
+              class="artwork-placeholder"
               aria-hidden="true"
-            />{/if}
+            ></span>{/if}
           <div class="min-w-0">
             <Card.Title><h2>{title}</h2></Card.Title>
             <p class="muted truncate">{cp.candidate?.player.persona_name ?? cp.profile}</p>
@@ -271,16 +298,6 @@
           </p>
         {/if}
 
-        {#if cp.candidate && stats.length}
-          <dl class="import-stats">
-            {#each stats as stat (stat.label)}
-              <div>
-                <dt>{stat.label}</dt>
-                <dd>{stat.value}</dd>
-              </div>
-            {/each}
-          </dl>
-        {/if}
         {#if importState.stage === 'review' && cp.candidate && !cp.candidate.games.length}
           <Alert.Root>
             <Alert.Title>Empty Steam library</Alert.Title>
@@ -291,7 +308,7 @@
         {/if}
 
         {#if cp.candidate && importState.stage !== 'review' && !complete}
-          <div class="space-y-2">
+          <div class={['space-y-2', importState.stage === 'running' && 'import-live']}>
             <div class="flex items-baseline justify-between gap-3">
               <strong class="tabular-nums">{done} of {total} games</strong>
               <span class="muted tabular-nums"
@@ -301,7 +318,7 @@
             <Progress
               value={done}
               max={Math.max(total, 1)}
-              class="h-2 motion-reduce:[&_[data-slot=progress-indicator]]:transition-none"
+              class="import-bar h-2 motion-reduce:[&_[data-slot=progress-indicator]]:transition-none"
               aria-label="Processed selected games"
             />
           </div>
@@ -320,6 +337,23 @@
                       ? 'Progress is saved in this browser.'
                       : importState.reason.replace(/^Import paused\.\s*/, '')}
           </p>
+        {/if}
+
+        {#if cp.candidate && stats.length}
+          <dl class="import-stats">
+            {#each stats as stat (stat.label)}
+              <div>
+                <dt>{stat.label}</dt>
+                <dd>
+                  {#if 'count' in stat}<CountUp
+                      value={stat.count ?? 0}
+                      decimals={stat.decimals}
+                      suffix={stat.suffix}
+                    />{:else}{stat.value}{/if}
+                </dd>
+              </div>
+            {/each}
+          </dl>
         {/if}
 
         <div class="import-actions">
@@ -362,6 +396,40 @@
               disabled={importState.saving}>Discard import progress</Button
             >{/if}
         </div>
+
+        {#if cp.candidate && importState.stage !== 'review'}
+          <div class="import-find">
+            {#key rarest?.name}
+              <div in:fly={{ y: 10, duration: prefersReducedMotion.current ? 0 : 350 }}>
+                {#if rarest}
+                  <Artwork class="import-find-icon" src={rarest.icon} />
+                  <p class="min-w-0">
+                    <span class="muted"
+                      >{complete ? 'Your rarest unlock' : 'Rarest find so far'}</span
+                    >
+                    <strong class="truncate">{rarest.name}</strong>
+                  </p>
+                  <p class="import-find-rate">
+                    <strong>{pctRate(rarest.rate)}</strong>
+                    <span class="muted truncate">of {rarest.game} players</span>
+                  </p>
+                {:else}
+                  <span class="muted"
+                    >{complete
+                      ? 'No rare unlocks in this library yet.'
+                      : 'Your rarest find will show up here.'}</span
+                  >
+                {/if}
+              </div>
+            {/key}
+          </div>
+        {/if}
+        {#if importState.stage === 'checking' && !cp.candidate}
+          <div class="import-skeleton" aria-hidden="true">
+            {#each { length: 12 }, index}<span style:animation-delay={`${index * 90}ms`}
+              ></span>{/each}
+          </div>
+        {/if}
 
         {#if cp.candidate && importState.stage !== 'review' && !complete}<ImportMonitor
             state={importState}
@@ -561,6 +629,90 @@
   .import-stack :global(.import-notice [data-slot='alert-description']) {
     color: var(--foreground);
   }
+  .artwork-placeholder,
+  .import-skeleton span {
+    border-radius: 3px;
+    background: var(--secondary);
+    animation: breathe 1.4s ease-in-out infinite alternate;
+  }
+  .artwork-placeholder {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+  }
+  .import-skeleton {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+    gap: 10px;
+  }
+  .import-skeleton span {
+    aspect-ratio: 184 / 69;
+  }
+  @keyframes breathe {
+    from {
+      opacity: 0.25;
+    }
+    to {
+      opacity: 0.9;
+    }
+  }
+  /* A highlight travels along the filled part of the bar while work is happening. */
+  .import-live :global([data-slot='progress-indicator']) {
+    background: linear-gradient(
+        90deg,
+        transparent,
+        color-mix(in srgb, white 55%, transparent),
+        transparent
+      )
+      0 0 / 140px 100% no-repeat var(--primary);
+    animation: flow 1.8s linear infinite;
+  }
+  @keyframes -global-flow {
+    from {
+      background-position-x: -140px;
+    }
+    to {
+      background-position-x: 820px;
+    }
+  }
+  .import-find {
+    min-height: 60px;
+    display: grid;
+    align-items: center;
+    padding: 8px 12px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--gold) 8%, transparent);
+    font-size: 14px;
+  }
+  .import-find > div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .import-find strong,
+  .import-find p > span {
+    display: block;
+  }
+  .import-find p > span {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .import-find :global(.import-find-icon) {
+    width: 44px;
+    height: 44px;
+    border-radius: 3px;
+  }
+  .import-find-rate {
+    min-width: 0;
+    max-width: 45%;
+    margin-left: auto;
+    text-align: right;
+  }
+  .import-find-rate strong {
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+  }
   .import-stats {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -637,16 +789,15 @@
     overflow-wrap: anywhere;
   }
   @media (max-width: 600px) {
-    .import-stats {
-      grid-template-columns: 1fr;
-    }
     .import-stats div {
       display: flex;
-      align-items: baseline;
+      flex-direction: column;
       justify-content: space-between;
-      gap: 12px;
-      padding: 8px 0;
-      border-left: 0;
+      padding: 10px;
+    }
+    .import-stats dt {
+      font-size: 12px;
+      line-height: 1.3;
     }
     .import-stats dd {
       font-size: 17px;

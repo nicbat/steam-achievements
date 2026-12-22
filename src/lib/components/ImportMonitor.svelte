@@ -1,7 +1,7 @@
 <script lang="ts">
   import * as Tooltip from '#lib/components/ui/tooltip/index.js';
   import { tick } from 'svelte';
-  import { Check, CircleAlert, CircleDashed, LoaderCircle, Minus } from '@lucide/svelte';
+  import Artwork from './Artwork.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import type { ImportView } from '#lib/import-controller.js';
   let { state: importState }: { state: ImportView } = $props();
@@ -13,7 +13,15 @@
     new Set(cp?.failures.filter((f) => f.code === 'user_skipped').map((f) => f.appid) ?? [])
   );
   const games = $derived(new Map(cp?.candidate?.games.map((game) => [game.appid, game]) ?? []));
-  const ROW = 40;
+  // The wall is a grid of equal rows, so only the rows near the viewport need rendering.
+  const GAP = 10;
+  const CAPTION = 42;
+  let width = $state(0);
+  const columns = $derived(Math.max(2, Math.floor((width + GAP) / (116 + GAP))));
+  const art = $derived(Math.round((((width || 700) - GAP * (columns - 1)) / columns) * (69 / 184)));
+  const row = $derived(art + CAPTION + GAP);
+  const rowCount = $derived(Math.ceil((cp?.selected.length ?? 0) / columns));
+  const shownRows = $derived(Math.min(rowCount, 3));
   let viewport: HTMLDivElement | undefined = $state();
   let following = $state(true);
   let now = $state(Date.now());
@@ -30,21 +38,29 @@
       : 0
   );
   let scrollTop = $state(0);
-  const start = $derived(Math.max(0, Math.floor(scrollTop / ROW) - 3));
-  const visible = $derived(cp?.selected.slice(start, start + 14) ?? []);
+  const startRow = $derived(Math.max(0, Math.floor(scrollTop / row) - 1));
+  const start = $derived(startRow * columns);
+  const visible = $derived(cp?.selected.slice(start, start + (shownRows + 3) * columns) ?? []);
   const firstActive = $derived(importState.activeGames?.[0]);
+  // Where the games being checked sit in the wall, or null when there are none.
+  const current = $derived.by(() => {
+    const index = firstActive === undefined ? -1 : (cp?.selected.indexOf(firstActive) ?? -1);
+    if (index < 0) return null;
+    const lastRow = Math.floor((index + Math.max(1, active.size) - 1) / columns);
+    return { top: Math.floor(index / columns) * row, bottom: (lastRow + 1) * row - GAP };
+  });
+  const height = $derived(shownRows * row - GAP);
+  const currentHidden = $derived(
+    !!current && (current.top < scrollTop - 1 || current.bottom > scrollTop + height + 1)
+  );
   async function follow() {
     following = true;
     await tick();
-    const index = cp?.selected.indexOf(firstActive ?? -1) ?? -1;
-    if (index >= 0 && viewport) {
-      const top = index * ROW,
-        bottom = (index + Math.max(1, active.size)) * ROW;
-      // Keep the list still while the current group remains fully visible.
-      if (top < viewport.scrollTop) viewport.scrollTop = top;
-      else if (bottom > viewport.scrollTop + viewport.clientHeight)
-        viewport.scrollTop = bottom - viewport.clientHeight;
-    }
+    if (!current || !viewport) return;
+    // Keep the wall still while the current group remains fully visible.
+    if (current.top < viewport.scrollTop) viewport.scrollTop = current.top;
+    else if (current.bottom > viewport.scrollTop + height)
+      viewport.scrollTop = current.bottom - height;
   }
   $effect(() => {
     if (firstActive && following) void follow();
@@ -58,13 +74,19 @@
     if (failed.has(id) || cp?.freshness[id]?.progressUnavailable) return 'Some data unavailable';
     return 'Checked';
   }
+  function progress(id: number) {
+    const game = games.get(id);
+    return game?.achievements_total
+      ? `${game.achievements_unlocked} / ${game.achievements_total}`
+      : 'Checked';
+  }
 </script>
 
 {#if cp?.selected.length}
   <section aria-label="Game progress" class="import-monitor">
     <div class="flex min-h-8 items-center justify-between gap-2">
       <h3 class="text-sm font-medium">Games</h3>
-      {#if firstActive && !following}<Button variant="ghost" size="sm" onclick={follow}
+      {#if currentHidden && !following}<Button variant="ghost" size="sm" onclick={follow}
           >Show current games</Button
         >{:else}<span class="text-xs text-muted-foreground"
           >{importState.stage === 'running'
@@ -82,7 +104,8 @@
     <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
     <div
       bind:this={viewport}
-      class="import-games relative overflow-y-auto border-t border-border overscroll-contain"
+      class="import-games"
+      style:height={`${height}px`}
       onpointerdown={() => (following = false)}
       onwheel={() => (following = false)}
       ontouchmove={() => (following = false)}
@@ -95,77 +118,143 @@
       role="region"
       aria-label="Selected games"
     >
-      <ul>
-        {#if start}<li
-            aria-hidden="true"
-            class="border-0!"
-            style:height={`${start * ROW}px`}
-          ></li>{/if}
+      <ul
+        bind:clientWidth={width}
+        style:height={`${Math.max(0, rowCount * row - GAP)}px`}
+        style:grid-template-columns={`repeat(${columns}, minmax(0, 1fr))`}
+        style:grid-auto-rows={`${art + CAPTION}px`}
+        style:gap={`${GAP}px`}
+        style:padding-top={`${startRow * row}px`}
+      >
         {#each visible as id, index (id)}
           {@const label = status(id)}
+          {@const name = games.get(id)?.name ?? `Game ${id}`}
           <li
             aria-posinset={start + index + 1}
             aria-setsize={cp.selected.length}
             data-game-id={id}
-            class={['flex items-center gap-3 px-2', active.has(id) && 'bg-primary/10']}
-            style:height={`${ROW}px`}
+            class={{
+              active: active.has(id),
+              waiting: pending.has(id) && !active.has(id),
+              attention: label === 'Needs attention',
+              quiet: ['No achievements', 'Skipped'].includes(label)
+            }}
           >
-            <span
-              class="shrink-0"
-              class:text-primary={active.has(id)}
-              class:text-success={label === 'Checked'}
-              class:text-gold={label === 'Needs attention'}
-              class:text-muted-foreground={!active.has(id) &&
-                !['Checked', 'Needs attention'].includes(label)}
-              aria-hidden="true"
-            >
-              {#if active.has(id)}<LoaderCircle
-                  class="size-4 animate-spin"
-                />{:else if label === 'Checked'}<Check
-                  class="size-4"
-                />{:else if label === 'Needs attention'}<CircleAlert
-                  class="size-4"
-                />{:else if pending.has(id)}<CircleDashed class="size-4" />{:else}<Minus
-                  class="size-4"
-                />{/if}
-            </span>
-            <div class="flex min-w-0 flex-1 items-baseline justify-between gap-4">
-              <Tooltip.Root>
-                <Tooltip.Trigger>
-                  {#snippet child({ props })}
-                    <p {...props} class="min-w-0 truncate text-sm">
-                      {games.get(id)?.name ?? `Game ${id}`}
-                    </p>
-                  {/snippet}
-                </Tooltip.Trigger>
-                <Tooltip.Content>{games.get(id)?.name ?? `Game ${id}`}</Tooltip.Content>
-              </Tooltip.Root>
-              <p class="shrink-0 text-xs text-muted-foreground">{label}</p>
+            <div class="cover" style:height={`${art}px`}>
+              <Artwork
+                class="cover-art"
+                src={`https://cdn.cloudflare.steamstatic.com/steam/apps/${id}/capsule_184x69.jpg`}
+              />
             </div>
+            <Tooltip.Root>
+              <Tooltip.Trigger>
+                {#snippet child({ props })}
+                  <p {...props} class="game-title truncate">{name}</p>
+                {/snippet}
+              </Tooltip.Trigger>
+              <Tooltip.Content>{name}</Tooltip.Content>
+            </Tooltip.Root>
+            <p class="game-state truncate">
+              {#if label === 'Checked'}{progress(id)}<span class="sr-only">
+                  unlocked</span
+                >{:else}{label}{/if}
+            </p>
           </li>
         {/each}
-        {#if cp.selected.length > start + visible.length}<li
-            aria-hidden="true"
-            class="border-0!"
-            style:height={`${(cp.selected.length - start - visible.length) * ROW}px`}
-          ></li>{/if}
       </ul>
     </div>
   </section>
 {/if}
 
 <style>
-  /* A whole number of rows, so none is cut in half. */
-  .import-monitor {
-    margin-bottom: -20px;
-  }
   .import-games {
-    box-sizing: content-box;
-    height: 240px;
+    position: relative;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-behavior: smooth;
+    margin-top: 6px;
   }
-  @media (max-width: 600px) {
-    .import-games {
-      height: 160px;
+  .import-games ul {
+    display: grid;
+    box-sizing: border-box;
+  }
+  li {
+    min-width: 0;
+  }
+  .cover {
+    position: relative;
+    overflow: hidden;
+    border-radius: 3px;
+  }
+  .cover :global(.cover-art) {
+    width: 100%;
+    height: 100%;
+    transition:
+      filter 900ms ease-out,
+      opacity 900ms ease-out;
+  }
+  /* Games start unlit, brighten while they are checked, and stay lit once done. */
+  .waiting :global(.cover-art) {
+    filter: grayscale(1) brightness(0.55);
+    opacity: 0.55;
+  }
+  .quiet :global(.cover-art) {
+    filter: grayscale(0.85) brightness(0.8);
+    opacity: 0.75;
+  }
+  .active .cover {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+  .active :global(.cover-art) {
+    filter: grayscale(0.4);
+  }
+  .active .cover::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      transparent 30%,
+      color-mix(in srgb, var(--primary) 55%, transparent) 50%,
+      transparent 70%
+    );
+    animation: scan 1.3s ease-in-out infinite;
+  }
+  .attention .cover {
+    outline: 2px solid var(--gold);
+    outline-offset: -2px;
+  }
+  .attention :global(.cover-art) {
+    filter: none;
+    opacity: 1;
+  }
+  .game-title {
+    margin-top: 5px;
+    font-size: 12px;
+    line-height: 18px;
+  }
+  .game-state {
+    font-size: 12px;
+    line-height: 17px;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+  .waiting .game-title {
+    color: var(--muted-foreground);
+  }
+  .active .game-state {
+    color: var(--primary);
+  }
+  .attention .game-state {
+    color: var(--gold);
+  }
+  @keyframes scan {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(100%);
     }
   }
 </style>

@@ -89,6 +89,9 @@
     box-sizing: border-box;
     /* shadcn components draw borders by width only; give them the theme's divider color. */
     border-color: var(--border);
+    /* Slim scrollbars in the theme's colors, with no visible track. */
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) transparent;
   }
   body {
     margin: 0;

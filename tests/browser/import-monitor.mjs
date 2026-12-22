@@ -21,8 +21,8 @@ try{
  await p.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Import / refresh',exact:true}).click();
  await p.getByRole('button',{name:'Start import',exact:true}).click();await started;
  await ui.shoot('monitor-running-desktop');
- // Rows fill the list exactly, so none is cut in half.
- assert.equal(await p.getByRole('region',{name:'Selected games'}).evaluate(e=>e.clientHeight%e.querySelector('[data-game-id]').offsetHeight),0);
+ // Whole rows fill the wall exactly, so no game is cut in half.
+ assert.equal(await p.getByRole('region',{name:'Selected games'}).evaluate(e=>{const end=e.getBoundingClientRect().bottom;return [...e.querySelectorAll('[data-game-id]')].filter(g=>{const r=g.getBoundingClientRect();return r.top<end-1&&r.bottom>end+1}).length}),0);
  await p.getByRole('button',{name:'Pause import',exact:true}).click();
  const pausing=p.getByRole('button',{name:'Pausing…',exact:true});await pausing.waitFor();assert.ok(await pausing.isDisabled());
  assert.equal(batches,1);await ui.shoot('monitor-pausing-desktop');
