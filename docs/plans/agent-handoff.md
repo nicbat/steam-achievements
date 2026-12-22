@@ -12,7 +12,7 @@ the prior app at this handoff. The PR includes that baseline as well as repairs,
 scope is larger than a UI bugfix. Do not interpret preservation of the baseline as approval.
 Check Git before relying on these branch facts in a later session.
 
-Follow-up branches (local, not pushed at this update):
+Follow-up branches (all pushed; no PRs opened yet):
 - `chore/format-compressed-source` (from `ui/consistency-audit`): Prettier formatting of
   the compressed source and a `.prettierrc`; no behavior change.
 - `ui/shadcn-adoption` (from the formatting branch): shadcn Sidebar, Tooltip, Sonner and
@@ -20,10 +20,15 @@ Follow-up branches (local, not pushed at this update):
   unavailable notice, no check-date labels for the sample, restored How it works, welcome
   page, Overview counts/rounding note/sample banner/footer credit, per-unlock impact in the
   game panel, and Optimizer/rarest-unlocks rebuilt from Card parts and Table.
-- `feat/companion-pages` (from `ui/shadcn-adoption`, local): Last two weeks, Activity and
+- `feat/companion-pages` (from `ui/shadcn-adoption`): Last two weeks, Activity and
   Backlog pages, computed in `src/lib/companion.ts` from data the import already collects,
   measured from the library's collection time. Session tracking, playtime snapshots, news
   and friends were considered and dropped by the owner.
+- `ui/steam-theme` (from `feat/companion-pages`): Steam-inspired palette, default border colour
+  and shadcn dark variants.
+- `ui/feedback-pass` (from `ui/steam-theme`): compact phone rows, single-action welcome page,
+  Get started before a library exists, clearer Backlog and Activity labels. Component shapes
+  (radii, stat tiles, filters, row actions) are still to be chosen by the owner.
 
 Vercel creates PR previews automatically. Production rollout has not been verified in
 this audit. Do not equate a preview, build or test pass with public-import readiness.
