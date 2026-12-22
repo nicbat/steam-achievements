@@ -80,10 +80,12 @@ preview deployment exists for it yet.
 
 - SvelteKit, shadcn-svelte and the existing theme; browser-owned IndexedDB data with backup
   export/restore. No new cloud database, paid service or background-job requirement.
-- Server-only Steam key. One browser request group at a time: three games/up to nine
-  operations, three server game workers; schema precedes dependent requests.
+- Server-only Steam key. The browser keeps a queue of up to five games under way, one game
+  (up to three operations) per request; schema precedes dependent requests. Reservations are
+  saved before dispatch, and games that finish together share one save.
 - Explicit profile review and resume; bounded allowance and persisted reservations.
-  No automatic retry or import on reload. In-flight results settle before pause completes.
+  No automatic retry or import on reload. In-flight results settle and
+  are kept before a pause, denial or rate limit stops the queue.
 - Confirmed absent schema is a normal seven-day cache; unavailable progress uses a separate
   one-day cache. Uploaded empty arrays alone do not prove absent schema.
 - Paused/active checkpoints and unsaved-data recovery survive UI repairs. Tests use isolated

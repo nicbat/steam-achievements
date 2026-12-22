@@ -18,7 +18,7 @@ if (!['localhost', '127.0.0.1', '[::1]'].includes(new URL(baseURL).hostname))
 const sample = JSON.parse(
   await fs.readFile(new URL('../public/demo.json', import.meta.url), 'utf8')
 );
-// Every batch is saved, so the screenshot run uses a shorter library to stay under a minute.
+// Results are saved as they arrive, so the screenshot run uses a shorter library to stay under a minute.
 if (!watch) sample.games = sample.games.slice(0, 60);
 const games = new Map(sample.games.map((game) => [game.appid, game]));
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -61,7 +61,7 @@ function answer(op) {
     : null;
 }
 
-/** Fakes Steam. Batch 10 is denied and batch 16 rate limited, once each. */
+/** Fakes Steam. Request 30 is denied and request 45 rate limited, once each. */
 async function fakeSteam(page) {
   const steam = { batches: 0, hold: null, startDelay: watch ? 1500 : 700 };
   const once = new Set();
@@ -91,8 +91,8 @@ async function fakeSteam(page) {
     const { operations } = route.request().postDataJSON();
     const batch = ++steam.batches;
     if (steam.hold) await steam.hold(batch);
-    else await wait(watch ? 700 : 10);
-    if (batch >= 10 && !once.has('denied')) {
+    else await wait(watch ? 300 + Math.random() * 900 : 10);
+    if (batch >= 30 && !once.has('denied')) {
       once.add('denied');
       const op = operations[0];
       return reply({
@@ -110,7 +110,7 @@ async function fakeSteam(page) {
         ]
       });
     }
-    if (batch >= 16 && !once.has('limited')) {
+    if (batch >= 45 && !once.has('limited')) {
       once.add('limited');
       return reply({
         ok: false,
@@ -164,8 +164,8 @@ if (watch) {
       let reached;
       const running = new Promise((resolve) => (reached = resolve));
       steam.hold = async (batch) => {
-        if (batch !== 6) return;
-        reached();
+        if (batch < 16) return wait(10);
+        if (batch === 20) reached();
         await held;
       };
       await button('Start import').click();
@@ -193,7 +193,7 @@ if (watch) {
       await shot('9-details');
       await button('Check another profile').click();
       await shot('9-refresh');
-      console.log(`${size}: ${steam.batches} batches, page errors: ${errors.length}`, errors);
+      console.log(`${size}: ${steam.batches} requests, page errors: ${errors.length}`, errors);
     })
   );
   await browser.close();

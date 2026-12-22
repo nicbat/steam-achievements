@@ -159,14 +159,11 @@ export function summarize(data: SteamData): SteamData {
     }
   };
 }
-export function nextBatch(operations: ImportOperation[]): ImportOperation[] {
-  const games = new Set<number>();
-  const batch: ImportOperation[] = [];
-  for (const op of operations) {
-    if (!games.has(op.appid) && games.size === 3) break;
-    games.add(op.appid);
-    batch.push(op);
-    if (batch.length === 9) break;
-  }
-  return batch;
+/** All remaining work for the first game that is not already being checked. */
+export function nextGame(
+  operations: ImportOperation[],
+  busy: ReadonlySet<number> = new Set()
+): ImportOperation[] {
+  const appid = operations.find((op) => !busy.has(op.appid))?.appid;
+  return operations.filter((op) => op.appid === appid);
 }

@@ -12,7 +12,8 @@ let batches=0;
 await p.route('**/api/steam/**',async route=>{
  if(route.request().method()==='GET')return route.fulfill({json:{enabled:true}});
  if(route.request().url().endsWith('/start'))return route.fulfill({json:{ok:true,attempts:2,data:sample,token:'mock',expiresAt:new Date(Date.now()+1800000).toISOString()}});
- const index=batches++,ops=route.request().postDataJSON().operations;
+ // Five games run at once; hold the first three sets of five.
+ const index=Math.floor(batches++/5),ops=route.request().postDataJSON().operations;
  if(index<3){started[index].resolve();await gates[index].promise;}
  const results=ops.filter(op=>op.appid!==1||op.kind==='schema').map(op=>op.appid===1?{...op,status:'error',code:'no_achievement_schema',message:'No achievement schema.',retryable:false}:{...op,status:'success',data:original.achievements.map(a=>op.kind==='progress'?{api_name:a.api_name,name:a.name,description:a.description,unlocked:a.unlocked,unlock_time:a.unlock_time}:op.kind==='schema'?{api_name:a.api_name,name:a.name,description:a.description,icon:a.icon,icon_gray:a.icon_gray}:{api_name:a.api_name,global_completion_rate_pct:a.global_completion_rate_pct??0})});
  return route.fulfill({json:{ok:true,attempts:results.length,paused:false,results}});
@@ -40,6 +41,6 @@ try{
  await p.getByRole('button',{name:'Show current games',exact:true}).waitFor({state:'detached'});
  await ui.shoot('import-follow-restored');
  gates[2].resolve();await p.getByRole('button',{name:'View library',exact:true}).waitFor();
- assert.equal(batches,20);assert.deepEqual(ui.errors,[]);
+ assert.equal(batches,60);assert.deepEqual(ui.errors,[]);
  console.log(JSON.stringify({result:'60 games, mixed no-achievements, stable pause button, manual scrolling retained across batches, explicit follow and completion passed.',shots:ui.shots}));
 }catch(error){console.log({batches,errors:ui.errors});console.log(await p.locator('body').innerText());throw error;}finally{gates.forEach(g=>g.resolve());console.log('VIDEO',await ui.close());}

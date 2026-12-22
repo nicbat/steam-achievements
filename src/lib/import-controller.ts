@@ -11,7 +11,7 @@ import type {
 import {
   applyOperation,
   candidateLibrary,
-  nextBatch,
+  nextGame,
   pendingWork,
   operationKey,
   selectWork,
@@ -19,6 +19,8 @@ import {
   type Freshness
 } from './import-model';
 import type { DatasetSession } from './dataset-session';
+/** Games checked at once. Each one that finishes makes room for the next. */
+export const QUEUE_SIZE = 5;
 export interface ImportLogEntry {
   at: string;
   message: string;
@@ -161,7 +163,9 @@ export class ImportController {
   private active = false;
   private stop = false;
   private unlock: (() => void) | null = null;
-  private abort: AbortController | null = null;
+  private aborts = new Set<AbortController>();
+  private currentSave: Promise<unknown> = Promise.resolve();
+  private nextSave: Promise<unknown> | null = null;
   constructor(
     private store: DatasetSession,
     private notify: (view: ImportView) => void
@@ -261,13 +265,13 @@ export class ImportController {
       this.emit();
     }
   }
+  private allowanceReason(c: Checkpoint) {
+    return `The next request would exceed the ${c.allowance.toLocaleString()}-call allowance. Review the remaining work before allowing more.`;
+  }
   private async reserve(amount: number) {
     const c = this.view.checkpoint!;
     if (c.calls + amount > c.allowance) {
-      this.state(
-        'paused',
-        `The next request would exceed the ${c.allowance.toLocaleString()}-call allowance. Review the remaining work before allowing more.`
-      );
+      this.state('paused', this.allowanceReason(c));
       return false;
     }
     c.calls += amount;
@@ -278,14 +282,15 @@ export class ImportController {
     path: string,
     body: unknown
   ): Promise<StartResponse | BatchResponse | ImportError> {
-    this.abort = new AbortController();
-    const timer = setTimeout(() => this.abort?.abort(), 35000);
+    const abort = new AbortController();
+    this.aborts.add(abort);
+    const timer = setTimeout(() => abort.abort(), 35000);
     try {
       const response = await fetch(path, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body),
-        signal: this.abort.signal
+        signal: abort.signal
       });
       const text = await response.text();
       if (text.length > 3 * 1024 * 1024)
@@ -317,7 +322,7 @@ export class ImportController {
       return result;
     } finally {
       clearTimeout(timer);
-      this.abort = null;
+      this.aborts.delete(abort);
     }
   }
   async check(profile: string, mode: 'quick' | 'full' = 'quick') {
@@ -448,14 +453,14 @@ export class ImportController {
       this.state('paused', reason);
       this.release();
     } else if (['running', 'checking'].includes(this.view.stage)) {
-      this.view.reason = `${reason} No more batches will start; the current request may finish.`;
+      this.view.reason = `${reason} No more games will start; checks already under way will finish.`;
       this.emit();
     }
   }
   invalidate() {
     this.stop = true;
     this.epoch++;
-    this.abort?.abort();
+    for (const abort of this.aborts) abort.abort();
     this.release();
     this.view = { stage: 'idle', reason: '', checkpoint: null, saving: false };
     this.emit();
@@ -577,6 +582,244 @@ export class ImportController {
       this.active = false;
     }
   }
+  /**
+   * Saves the checkpoint as it stands when the write begins. Callers that arrive while an
+   * earlier write is under way share the next one, so several games cost a single save.
+   */
+  private save(generation: number): Promise<unknown> {
+    this.nextSave ??= this.currentSave
+      .catch(() => {})
+      .then(() => {
+        this.currentSave = this.nextSave!;
+        this.nextSave = null;
+        return this.store.update((d) => {
+          if (generation !== this.epoch) throw Error('Import changed before it could be saved.');
+          d.checkpoint = JSON.parse(JSON.stringify(this.view.checkpoint));
+        });
+      });
+    return this.nextSave;
+  }
+  /**
+   * Keeps up to QUEUE_SIZE games under way until the work runs out or something stops it.
+   * Games already under way always finish and are kept. Returns why the queue halted, if it did.
+   */
+  private async runQueue(generation: number): Promise<string> {
+    const c = this.view.checkpoint!;
+    const busy = new Map<number, number>();
+    let halted = '';
+    let failed: { error: unknown } | null = null;
+    delete c.blockedOperation;
+    c.retryAt = 0;
+
+    const show = () => {
+      this.view.activeGames = [...busy.keys()];
+      this.view.batchStartedAt = busy.size ? Math.min(...busy.values()) : undefined;
+      this.emit();
+    };
+    const take = (): ImportOperation[] => {
+      if (document.hidden) this.stop = true;
+      if (this.stop || halted || failed || generation !== this.epoch) return [];
+      const ops = nextGame(c.operations, new Set(busy.keys()));
+      if (!ops.length) return [];
+      if (c.calls + ops.length > c.allowance) {
+        // Games under way may still hand back calls they did not need.
+        if (!busy.size) halted = this.allowanceReason(c);
+        return [];
+      }
+      c.calls += ops.length;
+      busy.set(ops[0].appid, Date.now());
+      return ops;
+    };
+    const slot = async () => {
+      for (let ops = take(); ops.length; ops = take()) {
+        const { appid } = ops[0];
+        show();
+        try {
+          // Nothing is sent until its reserved calls are saved.
+          await this.save(generation);
+          if (generation !== this.epoch) return;
+          if (this.stop || halted || failed || document.hidden) {
+            if (document.hidden) this.stop = true;
+            c.calls -= ops.length;
+            return;
+          }
+          this.log(`Checking ${this.gameName(c, appid)}…`);
+          const result = await this.request('/api/steam/batch', {
+            token: c.token,
+            operations: ops
+          });
+          if (generation !== this.epoch) return;
+          // Always record the result, even when another game already halted the queue.
+          const reason = this.applyResult(c, ops, result);
+          halted ||= reason;
+        } catch (error) {
+          failed ??= { error };
+        } finally {
+          busy.delete(appid);
+        }
+      }
+    };
+    await Promise.all(
+      Array.from({ length: QUEUE_SIZE }, async () => {
+        await slot();
+        if (generation === this.epoch) show();
+      })
+    );
+    if (generation !== this.epoch) return '';
+    // After a failed save, keep the results that arrived since with the unsaved copy.
+    if (this.store.unsaved) this.store.unsaved.checkpoint = JSON.parse(JSON.stringify(c));
+    else await this.save(generation);
+    if (failed) throw (failed as { error: unknown }).error;
+    // A game waiting on a decision matters more than whatever else stopped the queue.
+    return c.blockedOperation ? this.blockedReason(c) : halted;
+  }
+  private gameName(c: Checkpoint, appid: number) {
+    return c.candidate?.games.find((g) => g.appid === appid)?.name ?? `Game ${appid}`;
+  }
+  /** Records one response in the checkpoint. Returns why the import must pause, if it must. */
+  private applyResult(
+    c: Checkpoint,
+    ops: ImportOperation[],
+    result: StartResponse | BatchResponse | ImportError
+  ): string {
+    if (result.attempts > ops.length)
+      throw Error('Invalid batch accounting. Reserved calls stay counted.');
+    const seconds = 'retryAfterSeconds' in result ? result.retryAfterSeconds : undefined;
+    const wait = seconds ? Date.now() + seconds * 1000 : 0;
+    if (!result.ok) {
+      if (result.code === 'expired_permission') c.expiresAt = new Date(0).toISOString();
+      c.calls -= ops.length - result.attempts;
+      c.retryAt = Math.max(c.retryAt, wait);
+      return result.message;
+    }
+    if (
+      !('results' in result) ||
+      !Array.isArray(result.results) ||
+      typeof result.paused !== 'boolean'
+    )
+      throw Error('Invalid batch response. Reserved calls stay counted.');
+    const requested = new Set(ops.map(operationKey)),
+      seen = new Set<string>();
+    for (const r of result.results) {
+      if (!r || typeof r !== 'object') throw Error('Invalid batch result.');
+      const k = operationKey(r);
+      if (!requested.has(k) || seen.has(k) || !['success', 'error'].includes(r.status))
+        throw Error('Unexpected batch results. Reserved calls stay counted.');
+      seen.add(k);
+      if (
+        r.status === 'error' &&
+        (typeof r.message !== 'string' ||
+          typeof r.retryable !== 'boolean' ||
+          typeof r.code !== 'string')
+      )
+        throw Error('Invalid error response.');
+      if (r.status === 'success') {
+        if (!Array.isArray(r.data) || r.data.length > 10000)
+          throw Error('Invalid achievement response.');
+        const names = new Set<string>();
+        for (const row of r.data) {
+          if (!row || typeof row.api_name !== 'string' || !row.api_name || names.has(row.api_name))
+            throw Error('Invalid or duplicate achievement result.');
+          names.add(row.api_name);
+          if (
+            r.kind === 'rarity' &&
+            (!('global_completion_rate_pct' in row) ||
+              !Number.isFinite(row.global_completion_rate_pct) ||
+              row.global_completion_rate_pct < 0 ||
+              row.global_completion_rate_pct > 100)
+          )
+            throw Error('Invalid rarity result.');
+        }
+      }
+    }
+    // Apply to a copy first so malformed rows cannot half-publish a result.
+    const changed = new Set(ops.map((o) => o.appid));
+    const candidate = {
+      ...c.candidate!,
+      games: c.candidate!.games.map((g) => (changed.has(g.appid) ? structuredClone(g) : g))
+    };
+    const fresh = { ...c.freshness };
+    const finished = new Set<string>();
+    let failure = '';
+    let blocked: ImportOperation | undefined;
+    const noAchievementGames = new Set(
+      result.results
+        .filter(
+          (r) =>
+            r.kind === 'schema' &&
+            ((r.status === 'success' && !r.data.length) ||
+              (r.status === 'error' && !r.retryable && r.code === 'no_achievement_schema'))
+        )
+        .map((r) => r.appid)
+    );
+    for (const r of result.results) {
+      if (
+        noAchievementGames.has(r.appid) &&
+        r.kind !== 'schema' &&
+        r.status === 'error' &&
+        !r.retryable &&
+        r.code === 'unavailable'
+      ) {
+        finished.add(operationKey(r));
+        continue;
+      }
+      const noSchema =
+        r.kind === 'schema' &&
+        ((r.status === 'success' && !r.data.length) ||
+          (r.status === 'error' && !r.retryable && r.code === 'no_achievement_schema'));
+      if (noSchema) {
+        fresh[r.appid] = {
+          ...fresh[r.appid],
+          noAchievementSchema: new Date(Date.now()).toISOString()
+        };
+        finished.add(operationKey(r));
+        continue;
+      }
+      if (r.status === 'success') {
+        applyOperation(candidate, r as OperationSuccess);
+        fresh[r.appid] = { ...fresh[r.appid], [r.kind]: new Date(Date.now()).toISOString() };
+        if (r.kind === 'schema') delete fresh[r.appid].noAchievementSchema;
+        if (r.kind === 'progress') delete fresh[r.appid].progressUnavailable;
+        finished.add(operationKey(r));
+      } else {
+        if (r.kind === 'progress' && !r.retryable && ['no_stats', 'unavailable'].includes(r.code))
+          fresh[r.appid] = {
+            ...fresh[r.appid],
+            progressUnavailable: new Date(Date.now()).toISOString()
+          };
+        failure = r.message;
+        if (r.retryable && r.code === 'steam_access_denied' && !blocked)
+          blocked = { appid: r.appid, kind: r.kind };
+        if (!r.retryable) {
+          finished.add(operationKey(r));
+          c.failures.push({ appid: r.appid, kind: r.kind, message: r.message });
+        }
+      }
+    }
+    validateSnapshot(candidate);
+    for (const r of result.results) {
+      const name = candidate.games.find((g) => g.appid === r.appid)?.name ?? `Game ${r.appid}`;
+      const kind = { schema: 'Achievement details', progress: 'Progress', rarity: 'Rarity' }[
+        r.kind
+      ];
+      this.log(
+        `${name} · ${kind}: ${r.status === 'success' ? 'received' : r.code === 'no_achievement_schema' ? 'no achievements; remaining checks skipped' : noAchievementGames.has(r.appid) && !r.retryable ? 'not needed; no achievements' : r.retryable ? 'paused — ' + r.message : 'unavailable; existing data kept'}`
+      );
+    }
+    if (blocked) c.blockedOperation ??= blocked;
+    c.calls -= ops.length - result.attempts;
+    c.candidate = candidate;
+    c.freshness = fresh;
+    c.operations = pendingWork(
+      c.operations.filter((o) => !finished.has(operationKey(o))),
+      fresh
+    );
+    c.retryAt = Math.max(c.retryAt, wait);
+    if (blocked) return this.blockedReason(c);
+    if (result.paused || !finished.size)
+      return failure || 'No progress was confirmed. Choose Resume to retry unfinished work.';
+    return '';
+  }
   async resume() {
     if (this.active || !this.view.checkpoint || ['checking', 'running'].includes(this.view.stage))
       return;
@@ -643,193 +886,12 @@ export class ImportController {
       c.phase = 'batch';
       this.state('running', 'Keep this tab open while importing.');
       await this.persist();
-      while (c.operations.length && !this.stop && generation === this.epoch) {
-        if (document.hidden) {
-          this.stop = true;
-          break;
-        }
-        if (this.stop || document.hidden || generation !== this.epoch) {
-          this.stop = true;
-          break;
-        }
-        const ops = nextBatch(c.operations);
-        delete c.blockedOperation;
-        if (!(await this.reserve(ops.length))) return;
-        if (generation !== this.epoch) return;
-        if (this.stop || document.hidden) {
-          c.calls -= ops.length;
-          await this.persist();
-          this.stop = true;
-          break;
-        }
-        const names = [...new Set(ops.map((o) => o.appid))].map(
-          (id) => c.candidate!.games.find((g) => g.appid === id)?.name ?? `Game ${id}`
-        );
-        this.view.activeGames = [...new Set(ops.map((o) => o.appid))];
-        this.view.batchStartedAt = Date.now();
-        this.view.reason = `Checking ${names.join(', ')}…`;
-        this.log(this.view.reason);
-        this.emit();
-        const result = await this.request('/api/steam/batch', { token: c.token, operations: ops });
-        if (generation !== this.epoch) return;
-        this.view.activeGames = [];
-        this.view.batchStartedAt = undefined;
-        if (result.attempts > ops.length)
-          throw Error('Invalid batch accounting. Reserved calls stay counted.');
-        if (!result.ok) {
-          if (result.code === 'expired_permission') c.expiresAt = new Date(0).toISOString();
-          c.calls -= ops.length - result.attempts;
-          c.retryAt = result.retryAfterSeconds ? Date.now() + result.retryAfterSeconds * 1000 : 0;
-          await this.persist();
-          this.state('paused', result.message);
-          return;
-        }
-        if (
-          !('results' in result) ||
-          !Array.isArray(result.results) ||
-          typeof result.paused !== 'boolean'
-        )
-          throw Error('Invalid batch response. Reserved calls stay counted.');
-        const requested = new Set(ops.map(operationKey)),
-          seen = new Set<string>();
-        for (const r of result.results) {
-          if (!r || typeof r !== 'object') throw Error('Invalid batch result.');
-          const k = operationKey(r);
-          if (!requested.has(k) || seen.has(k) || !['success', 'error'].includes(r.status))
-            throw Error('Unexpected batch results. Reserved calls stay counted.');
-          seen.add(k);
-          if (
-            r.status === 'error' &&
-            (typeof r.message !== 'string' ||
-              typeof r.retryable !== 'boolean' ||
-              typeof r.code !== 'string')
-          )
-            throw Error('Invalid error response.');
-          if (r.status === 'success') {
-            if (!Array.isArray(r.data) || r.data.length > 10000)
-              throw Error('Invalid achievement response.');
-            const names = new Set<string>();
-            for (const row of r.data) {
-              if (
-                !row ||
-                typeof row.api_name !== 'string' ||
-                !row.api_name ||
-                names.has(row.api_name)
-              )
-                throw Error('Invalid or duplicate achievement result.');
-              names.add(row.api_name);
-              if (
-                r.kind === 'rarity' &&
-                (!('global_completion_rate_pct' in row) ||
-                  !Number.isFinite(row.global_completion_rate_pct) ||
-                  row.global_completion_rate_pct < 0 ||
-                  row.global_completion_rate_pct > 100)
-              )
-                throw Error('Invalid rarity result.');
-            }
-          }
-        }
-        // Apply to a clone first so malformed rows cannot half-publish a batch.
-        const candidate = structuredClone(c.candidate!);
-        const fresh = structuredClone(c.freshness);
-        const finished = new Set<string>();
-        let failure = '';
-        let blocked: ImportOperation | undefined;
-        const noAchievementGames = new Set(
-          result.results
-            .filter(
-              (r) =>
-                r.kind === 'schema' &&
-                ((r.status === 'success' && !r.data.length) ||
-                  (r.status === 'error' && !r.retryable && r.code === 'no_achievement_schema'))
-            )
-            .map((r) => r.appid)
-        );
-        for (const r of result.results) {
-          if (
-            noAchievementGames.has(r.appid) &&
-            r.kind !== 'schema' &&
-            r.status === 'error' &&
-            !r.retryable &&
-            r.code === 'unavailable'
-          ) {
-            finished.add(operationKey(r));
-            continue;
-          }
-          const noSchema =
-            r.kind === 'schema' &&
-            ((r.status === 'success' && !r.data.length) ||
-              (r.status === 'error' && !r.retryable && r.code === 'no_achievement_schema'));
-          if (noSchema) {
-            fresh[r.appid] = {
-              ...fresh[r.appid],
-              noAchievementSchema: new Date(Date.now()).toISOString()
-            };
-            finished.add(operationKey(r));
-            continue;
-          }
-          if (r.status === 'success') {
-            applyOperation(candidate, r as OperationSuccess);
-            validateSnapshot(candidate);
-            fresh[r.appid] = { ...fresh[r.appid], [r.kind]: new Date(Date.now()).toISOString() };
-            if (r.kind === 'schema') delete fresh[r.appid].noAchievementSchema;
-            if (r.kind === 'progress') delete fresh[r.appid].progressUnavailable;
-            finished.add(operationKey(r));
-          } else {
-            if (
-              r.kind === 'progress' &&
-              !r.retryable &&
-              ['no_stats', 'unavailable'].includes(r.code)
-            )
-              fresh[r.appid] = {
-                ...fresh[r.appid],
-                progressUnavailable: new Date(Date.now()).toISOString()
-              };
-            failure = r.message;
-            if (r.retryable && r.code === 'steam_access_denied' && !blocked)
-              blocked = { appid: r.appid, kind: r.kind };
-            if (!r.retryable) {
-              finished.add(operationKey(r));
-              c.failures.push({ appid: r.appid, kind: r.kind, message: r.message });
-            }
-          }
-        }
-        for (const r of result.results) {
-          const name = candidate.games.find((g) => g.appid === r.appid)?.name ?? `Game ${r.appid}`;
-          const kind = { schema: 'Achievement details', progress: 'Progress', rarity: 'Rarity' }[
-            r.kind
-          ];
-          this.log(
-            `${name} · ${kind}: ${r.status === 'success' ? 'received' : r.code === 'no_achievement_schema' ? 'no achievements; remaining checks skipped' : noAchievementGames.has(r.appid) && !r.retryable ? 'not needed; no achievements' : r.retryable ? 'paused — ' + r.message : 'unavailable; existing data kept'}`
-          );
-        }
-        this.view.reason = 'Saving batch results…';
-        if (blocked) c.blockedOperation = blocked;
-        c.calls -= ops.length - result.attempts;
-        c.candidate = candidate;
-        c.freshness = fresh;
-        c.operations = pendingWork(
-          c.operations.filter((o) => !finished.has(operationKey(o))),
-          fresh
-        );
-        c.retryAt = result.retryAfterSeconds ? Date.now() + result.retryAfterSeconds * 1000 : 0;
-        await this.persist();
-        this.log(
-          `Batch saved · ${result.attempts} API calls · ${new Set(c.operations.map((o) => o.appid)).size} games remaining`
-        );
-        this.view.reason = 'Batch saved. Preparing the next games…';
-        this.emit();
-        if (c.blockedOperation || result.paused || (!finished.size && c.operations.length)) {
-          this.state(
-            'paused',
-            c.blockedOperation
-              ? this.blockedReason(c)
-              : failure || 'No progress was confirmed. Choose Resume to retry unfinished work.'
-          );
-          return;
-        }
-      }
+      const halted = await this.runQueue(generation);
       if (generation !== this.epoch) return;
+      if (halted) {
+        this.state('paused', halted);
+        return;
+      }
       if (this.stop) {
         this.state(
           'paused',

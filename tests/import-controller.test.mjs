@@ -54,11 +54,45 @@ test('restoring a checkpoint makes no calls; a 429 requires explicit resume afte
   await h.controller.resume(); assert.equal(h.requests.length, 1, 'Resume before Retry-After must not fetch');
   h.advance(70000); await Promise.resolve(); assert.equal(h.requests.length, 1, 'Clock expiry is not permission to retry');
 });
-test('browser batches three games and nine operations for responsive updates', async t => {
-  const operations = Array.from({ length: 6 }, (_, i) => ['progress', 'schema', 'rarity'].map(kind => ({ appid: i + 1, kind }))).flat();
-  const h = harness(t, checkpoint({ candidate: library(6), operations, selected: [1, 2, 3, 4, 5, 6] }), () => ({ ok: true, attempts: 0, paused: true, results: [] }));
-  await h.controller.resume(); assert.equal(h.requests.length, 1); const sent = h.requests[0].body.operations;
-  assert.equal(new Set(sent.map(o => o.appid)).size, 3); assert.equal(sent.length, 9); assert.equal(h.peak(), 1);
+test('each request covers one game, and a finished game makes room for the next at once', async t => {
+  const operations = Array.from({ length: 8 }, (_, i) => ['progress', 'schema', 'rarity'].map(kind => ({ appid: i + 1, kind }))).flat();
+  const gates = new Map(); const waitFor = async check => { for (let i = 0; i < 200 && !check(); i++) await new Promise(r => setImmediate(r)); assert.ok(check()); };
+  let h; h = harness(t, checkpoint({ candidate: library(8), operations, selected: [1, 2, 3, 4, 5, 6, 7, 8] }), async (_path, body) => {
+    const ids = new Set(body.operations.map(o => o.appid)); assert.equal(ids.size, 1); assert.equal(body.operations.length, 3);
+    const [id] = ids; assert.ok(h.store.current.checkpoint.calls >= 3, 'Reserved and saved before dispatch');
+    const gate = deferred(); gates.set(id, gate); await gate.promise;
+    return { ok: true, attempts: 3, paused: false, results: body.operations.map(op => success(op, op.kind === 'progress' ? [{ api_name: 'one', name: 'One', description: null, unlocked: true, unlock_time: null }] : op.kind === 'schema' ? [{ api_name: 'one', name: 'One', description: null, icon: null, icon_gray: null }] : [])) };
+  });
+  const running = h.controller.resume();
+  await waitFor(() => gates.size === 5); assert.deepEqual([...gates.keys()], [1, 2, 3, 4, 5]);
+  assert.equal(h.store.current.checkpoint.calls, 15);
+  // The slowest games hold their own places only.
+  gates.get(3).resolve(); await waitFor(() => gates.size === 6);
+  assert.deepEqual(h.controller.view.activeGames, [1, 2, 4, 5, 6]);
+  assert.ok(!h.store.current.checkpoint.operations.some(o => o.appid === 3), 'Finished game is saved with the next reservation');
+  h.controller.pause(); for (const id of [1, 2, 4, 5, 6]) gates.get(id).resolve(); await running;
+  assert.equal(gates.size, 6, 'Pausing starts nothing new'); assert.equal(h.peak(), 5); assert.equal(h.controller.view.stage, 'paused');
+  assert.deepEqual([...new Set(h.store.current.checkpoint.operations.map(o => o.appid))], [7, 8], 'Games under way were kept');
+  assert.equal(h.store.current.checkpoint.calls, 18);
+});
+test('a denial or rate limit starts nothing new and keeps games already under way', async t => {
+  const operations = Array.from({ length: 9 }, (_, i) => ({ appid: i + 1, kind: 'progress' }));
+  const gate = deferred();
+  const h = harness(t, checkpoint({ candidate: library(9), operations, selected: operations.map(o => o.appid) }), async (_path, body, n) => {
+    if (n === 2) { setImmediate(() => gate.resolve()); return { ok: false, code: 'rate_limited', message: 'Slow down.', attempts: 1, retryAfterSeconds: 60 }; }
+    await gate.promise; return batchSuccess(body.operations);
+  });
+  await h.controller.resume(); assert.equal(h.requests.length, 5); assert.equal(h.controller.view.stage, 'paused'); assert.equal(h.controller.view.reason, 'Slow down.');
+  const saved = h.store.current.checkpoint; assert.deepEqual(saved.operations.map(o => o.appid), [2, 6, 7, 8, 9]); assert.ok(saved.retryAt > Date.now()); assert.equal(saved.calls, 5);
+});
+test('results arriving after a failed save stay with the recoverable copy', async t => {
+  const operations = [1, 2].map(appid => ({ appid, kind: 'progress' })); const gate = deferred();
+  const h = harness(t, checkpoint({ candidate: library(3), operations: [...operations, ...[3].map(appid => ({ appid, kind: 'progress' }))], selected: [1, 2, 3], allowance: 1000, calls: 998 }), async (_path, body) => {
+    if (body.operations[0].appid === 2) await gate.promise; return batchSuccess(body.operations).attempts ? { ...batchSuccess(body.operations), attempts: 0 } : null;
+  });
+  h.store.hook = async n => { if (n === 3) { setImmediate(() => gate.resolve()); throw Error('Disk full'); } };
+  await h.controller.resume(); assert.equal(h.controller.view.stage, 'paused'); assert.ok(h.store.unsaved); assert.equal(h.requests.length, 2);
+  assert.deepEqual(h.store.unsaved.checkpoint.operations.map(o => o.appid), [3]); assert.equal(h.store.unsaved.checkpoint.candidate.games[1].achievements[0].unlocked, true);
 });
 test('unknown response retains reserved attempts across controller reload', async t => {
   const h = harness(t, checkpoint({ calls: 21 }), () => { throw Error('Connection lost after dispatch'); });
@@ -135,11 +169,11 @@ test('double clicking resume keeps one request stream and holds its browser lock
 function denied(op,code='steam_access_denied'){return {...op,status:'error',code,message:'Steam denied this operation.',retryable:true};}
 test('access-denied pause identifies the game and survives reload; explicit skip preserves results and calls',async t=>{
  const operations=[{appid:1,kind:'progress'},{appid:1,kind:'schema'},{appid:1,kind:'rarity'},{appid:2,kind:'progress'}];
- const h=harness(t,checkpoint({candidate:library(2),operations,selected:[1,2],calls:12}),()=>({ok:true,attempts:2,paused:true,results:[success(operations[0],[{api_name:'one',name:'One',description:null,unlocked:true,unlock_time:null}]),denied(operations[1])]}));
+ const h=harness(t,checkpoint({candidate:library(2),operations,selected:[1,2],calls:12}),(_path,body)=>body.operations[0].appid===2?{ok:true,attempts:0,paused:true,results:[]}:({ok:true,attempts:2,paused:true,results:[success(operations[0],[{api_name:'one',name:'One',description:null,unlocked:true,unlock_time:null}]),denied(operations[1])]}));
  await h.controller.resume();assert.equal(h.controller.view.stage,'paused');assert.deepEqual(h.store.current.checkpoint.blockedOperation,operations[1]);assert.ok(h.controller.view.reason.includes(h.store.current.checkpoint.candidate.games[0].name));assert.match(h.controller.view.reason,/achievement details/);
  const reloaded=new ImportController(h.store,()=>{});assert.deepEqual(reloaded.view.checkpoint.blockedOperation,operations[1]);
  const before=structuredClone(h.store.current.checkpoint);await new Promise(resolve=>setImmediate(resolve));await reloaded.skipBlockedGame();
- const after=h.store.current.checkpoint;assert.equal(h.requests.length,1);assert.equal(after.calls,14);assert.equal(after.allowance,before.allowance);assert.deepEqual(after.candidate,before.candidate);assert.deepEqual(after.freshness,before.freshness);assert.deepEqual(after.operations,[operations[3]]);assert.equal(after.blockedOperation,undefined);assert.equal(after.failures.length,2);assert.ok(after.failures.every(f=>f.code==='user_skipped'));assert.equal(reloaded.view.stage,'paused');assert.match(reloaded.view.reason,/Choose Resume/);reloaded.invalidate();
+ const after=h.store.current.checkpoint;assert.equal(h.requests.length,2);assert.equal(after.calls,14);assert.equal(after.allowance,before.allowance);assert.deepEqual(after.candidate,before.candidate);assert.deepEqual(after.freshness,before.freshness);assert.deepEqual(after.operations,[operations[3]]);assert.equal(after.blockedOperation,undefined);assert.equal(after.failures.length,2);assert.ok(after.failures.every(f=>f.code==='user_skipped'));assert.equal(reloaded.view.stage,'paused');assert.match(reloaded.view.reason,/Choose Resume/);reloaded.invalidate();
 });
 test('failed skip save blocks work until durable retry and preserves the saved blocked checkpoint',async t=>{
  const op={appid:1,kind:'progress'};const h=harness(t,checkpoint(),()=>({ok:true,attempts:1,paused:true,results:[denied(op)]}));
@@ -242,13 +276,13 @@ test('activity records game outcomes in the saved checkpoint and caps history', 
  assert.equal(readCheckpoint({...restored,log:[{at:new Date().toISOString(),message:'x'.repeat(1001)}]}),null);
 });
 
-test('browser batches dispatch without artificial delays and never overlap', async t => {
+test('queued games dispatch without artificial delays', async t => {
  const ops=Array.from({length:6},(_,i)=>({appid:i+1,kind:'progress'}));
  const h=harness(t,checkpoint({candidate:library(6),operations:ops,selected:[1,2,3,4,5,6]}),(_path,body)=>{h.advance(-6000);return batchSuccess(body.operations);});
  const original=globalThis.setTimeout,delays=[];
  globalThis.setTimeout=(callback,ms,...args)=>{if(ms===35000)return original(callback,ms,...args);delays.push(ms);h.advance(ms);queueMicrotask(()=>callback(...args));return 0;};
  try {await h.controller.resume();}finally{globalThis.setTimeout=original;}
- assert.equal(h.requests.length,2);assert.equal(h.peak(),1);
+ assert.equal(h.requests.length,6);assert.equal(h.peak(),5);
  assert.deepEqual(delays,[]);assert.equal(h.controller.view.stage,'complete');
 });
 

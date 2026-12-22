@@ -1,6 +1,6 @@
 <script lang="ts">
   import * as Tooltip from '#lib/components/ui/tooltip/index.js';
-  import { tick } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import Artwork from './Artwork.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import type { ImportView } from '#lib/import-controller.js';
@@ -41,13 +41,23 @@
   const startRow = $derived(Math.max(0, Math.floor(scrollTop / row) - 1));
   const start = $derived(startRow * columns);
   const visible = $derived(cp?.selected.slice(start, start + (shownRows + 3) * columns) ?? []);
-  const firstActive = $derived(importState.activeGames?.[0]);
   // Where the games being checked sit in the wall, or null when there are none.
   const current = $derived.by(() => {
-    const index = firstActive === undefined ? -1 : (cp?.selected.indexOf(firstActive) ?? -1);
-    if (index < 0) return null;
-    const lastRow = Math.floor((index + Math.max(1, active.size) - 1) / columns);
-    return { top: Math.floor(index / columns) * row, bottom: (lastRow + 1) * row - GAP };
+    if (!cp || !active.size) return null;
+    const places = [...active].map((id) => cp.selected.indexOf(id)).filter((i) => i >= 0);
+    if (!places.length) return null;
+    return {
+      top: Math.floor(Math.min(...places) / columns) * row,
+      bottom: (Math.floor(Math.max(...places) / columns) + 1) * row - GAP
+    };
+  });
+  // Covers flash as they finish. Remembered here so scrolling back doesn't replay it.
+  let lit = $state(new Set<number>());
+  let before = new Set<number>();
+  $effect(() => {
+    const done = [...before].filter((id) => !active.has(id) && !pending.has(id));
+    before = active;
+    if (done.length) lit = new Set([...untrack(() => lit), ...done]);
   });
   const height = $derived(shownRows * row - GAP);
   const currentHidden = $derived(
@@ -63,7 +73,7 @@
       viewport.scrollTop = current.bottom - height;
   }
   $effect(() => {
-    if (firstActive && following) void follow();
+    if (current && following) void follow();
   });
   function status(id: number) {
     if (cp?.blockedOperation?.appid === id) return 'Needs attention';
@@ -133,8 +143,13 @@
             aria-posinset={start + index + 1}
             aria-setsize={cp.selected.length}
             data-game-id={id}
+            onanimationend={(event) => {
+              if (event.animationName.endsWith('light-up'))
+                lit = new Set([...lit].filter((other) => other !== id));
+            }}
             class={{
               active: active.has(id),
+              lit: lit.has(id),
               waiting: pending.has(id) && !active.has(id),
               attention: label === 'Needs attention',
               quiet: ['No achievements', 'Skipped'].includes(label)
@@ -221,6 +236,9 @@
     );
     animation: scan 1.3s ease-in-out infinite;
   }
+  .lit .cover {
+    animation: light-up 700ms ease-out;
+  }
   .attention .cover {
     outline: 2px solid var(--gold);
     outline-offset: -2px;
@@ -248,6 +266,16 @@
   }
   .attention .game-state {
     color: var(--gold);
+  }
+  @keyframes light-up {
+    from {
+      filter: brightness(2);
+      transform: scale(1.05);
+    }
+    to {
+      filter: none;
+      transform: none;
+    }
   }
   @keyframes scan {
     from {

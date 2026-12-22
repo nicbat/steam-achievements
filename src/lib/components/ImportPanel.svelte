@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { nextBatch } from '#lib/import-model.js';
+  import { nextGame } from '#lib/import-model.js';
   import ImportMonitor from './ImportMonitor.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import { Input } from '#lib/components/ui/input/index.js';
@@ -82,7 +82,7 @@
   const inProgress = $derived(['checking', 'running'].includes(importState.stage));
   const limited = $derived(!!cp && cp.retryAt > now);
   const budget = $derived(
-    !!cp && cp.calls + (cp.phase === 'lookup' ? 3 : nextBatch(cp.operations).length) > cp.allowance
+    !!cp && cp.calls + (cp.phase === 'lookup' ? 3 : nextGame(cp.operations).length) > cp.allowance
   );
   const complete = $derived(importState.stage === 'complete');
   const paused = $derived(['paused', 'failed'].includes(importState.stage));
@@ -166,7 +166,7 @@
   });
 </script>
 
-<div class="stack import-stack" class:introduced>
+<div class="stack import-stack">
   {#if !cp && importState.stage !== 'complete' && capabilityKnown && !enabled}
     <Card.Root>
       <Card.Header>
@@ -330,7 +330,7 @@
               : complete
                 ? `Library saved in this browser.${incomplete ? ` ${plural(incomplete, 'game')} could not be fully checked; see Import details.` : ''}`
                 : importState.pauseRequested
-                  ? 'Finishing the current group before pausing.'
+                  ? 'Finishing the games already under way.'
                   : inProgress
                     ? 'Keep this tab open. Progress saves as it goes.'
                     : attention
@@ -449,7 +449,7 @@
           {:else if open === 'log' && cp.log?.length}
             <section aria-label="Import activity" class="space-y-2">
               <p class="muted text-xs">
-                Latest {cp.log.length} events, oldest first. Updates arrive after each group of games.
+                Latest {cp.log.length} events, oldest first. Updates arrive as each game finishes.
               </p>
               <ol class="import-log" aria-label="Recent import events">
                 {#each cp.log as entry}<li>
@@ -549,10 +549,6 @@
 >
 
 <style>
-  /* Long rows and bars are hard to scan at full width. */
-  .import-stack:not(.introduced) {
-    max-width: 820px;
-  }
   .import-stack {
     gap: 12px;
   }

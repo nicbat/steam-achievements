@@ -11,8 +11,9 @@ await p.route('**/api/steam/**',async route=>{
  if(route.request().method()==='GET')return route.fulfill({json:{enabled:true}});
  if(route.request().url().endsWith('/start'))return route.fulfill({json:{ok:true,attempts:2,data:sample,token:'mock',expiresAt:new Date(Date.now()+1800000).toISOString()}});
  const ops=route.request().postDataJSON().operations;batches++;
- assert.equal(new Set(ops.map(o=>o.appid)).size,3);
- if(batches===1){notify();await gate;}
+ assert.equal(new Set(ops.map(o=>o.appid)).size,1);
+ if(batches===5)notify();
+ if(batches<=5)await gate;
  return route.fulfill({json:{ok:true,attempts:ops.length,paused:false,results:ops.map(op=>({...op,status:'success',data:rows(op)}))}});
 });
 try{
@@ -25,13 +26,13 @@ try{
  assert.equal(await p.getByRole('region',{name:'Selected games'}).evaluate(e=>{const end=e.getBoundingClientRect().bottom;return [...e.querySelectorAll('[data-game-id]')].filter(g=>{const r=g.getBoundingClientRect();return r.top<end-1&&r.bottom>end+1}).length}),0);
  await p.getByRole('button',{name:'Pause import',exact:true}).click();
  const pausing=p.getByRole('button',{name:'Pausing…',exact:true});await pausing.waitFor();assert.ok(await pausing.isDisabled());
- assert.equal(batches,1);await ui.shoot('monitor-pausing-desktop');
- release();await p.getByRole('button',{name:'Resume import',exact:true}).waitFor();assert.equal(batches,1);
+ assert.equal(batches,5);await ui.shoot('monitor-pausing-desktop');
+ release();await p.getByRole('button',{name:'Resume import',exact:true}).waitFor();assert.equal(batches,5);
  await p.reload();await p.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Import / refresh',exact:true}).click();
- await p.getByRole('button',{name:'Resume import',exact:true}).waitFor();assert.equal(batches,1);
+ await p.getByRole('button',{name:'Resume import',exact:true}).waitFor();assert.equal(batches,5);
  await p.setViewportSize({width:320,height:800});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await ui.shoot('monitor-paused-mobile');
  await p.getByRole('button',{name:'Resume import',exact:true}).click();await p.getByRole('button',{name:'View library',exact:true}).waitFor();
- assert.equal(batches,2);
+ assert.equal(batches,sample.games.length);
  // The finished import shows results, and refreshing again keeps the profile filled in.
  await p.getByText('Your library is ready',{exact:true}).waitFor();await p.getByText('Achievements unlocked',{exact:true}).waitFor();
 assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await ui.shoot('monitor-complete-mobile');await p.getByRole('button',{name:'Check another profile',exact:true}).click();assert.equal(await p.getByLabel('Steam profile link or SteamID',{exact:true}).inputValue(),sample.steamid64);
