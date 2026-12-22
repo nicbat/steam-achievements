@@ -251,7 +251,7 @@
   .filters {
     display: flex;
     gap: 10px;
-    margin: 20px 0;
+    margin: 14px 0;
   }
   .filters :global(input) {
     flex: 1;
@@ -264,12 +264,12 @@
     display: flex;
     align-items: center;
     gap: 14px;
-    padding: 17px 0;
+    padding: 10px 0;
     border-top: 1px solid var(--border);
   }
   img,
   .icon {
-    border-radius: 6px;
+    border-radius: 3px;
     flex-shrink: 0;
   }
   .icon {
@@ -289,7 +289,7 @@
   }
   article p {
     font-size: 14px;
-    margin: 4px 0;
+    margin: 1px 0;
   }
   small {
     font-size: 14px;

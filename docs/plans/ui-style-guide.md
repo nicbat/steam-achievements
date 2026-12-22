@@ -32,14 +32,15 @@ not a second production stylesheet to copy into each view.
 | Token / purpose | Value | Usage |
 | --- | --- | --- |
 | background | #171A21 | App canvas (Steam client black-blue) |
-| card / popover | #1B2838 | Grouped content, menus, dialogs (Steam navy) |
+| card | #1A202A | Panels: barely lighter than the canvas, defined by a thin border |
+| popover | #1B2838 | Menus, dialogs and other overlays (Steam navy) |
 | foreground | #DFE3E6 | Primary text |
 | muted-foreground | #A6B3C0 | Secondary text and labels; not disabled opacity |
 | primary | #66C0F4 | Primary actions, links, selected controls, ordinary progress (Steam blue) |
 | primary-foreground | #0E1A25 | Text on primary buttons |
 | gold | #E5B143 | Achievement/completion emphasis, focus outline |
-| border | #2F4256 | Quiet decorative dividers and panel boundaries (default for every bordered element) |
-| input / control-border | #5B7C99 | Visible field and outlined-control boundaries (3.4:1 on cards) |
+| border | #2A3442 | Quiet decorative dividers and panel boundaries (default for every bordered element) |
+| input / control-border | #567591 | Field boundaries (3.4:1 on cards); outlined buttons use it at 60% |
 | secondary / hover | #243E53 | Secondary surfaces and interactive hover |
 | success | #A4D007 | Confirmed saved/completed status, always with text (Steam lime) |
 | warning | #E5B143 | Attention needed, always with a reason and action |
@@ -64,17 +65,19 @@ screens differently for import, settings, or planning.
 - Font throughout: `"Segoe UI", system-ui, sans-serif`; no downloaded display font.
 - Body: 16px / 1.5. Secondary and dense data: 14px / 1.5. Small metadata: 12px only for
   nonessential detail; never the main form instructions, errors, or primary controls.
-- Page titles: 32px desktop / 28px narrow, weight 650, line-height 1.2. Onboarding may use
-  a 40px display title. Section titles: 24px / 1.3, weight 600. Subheadings: 18px / 1.4.
-- Numeric metrics: 28–32px with tabular numerals. Tables, counts, dates, and projections
-  use tabular numerals when aligned. No all-caps section labels.
+- Page titles: 24px desktop / 22px narrow, weight 650. Onboarding may use a 32px display
+  title. Section and panel titles: 16px, weight 600. Dialog titles: 18px. Subheadings: 15px.
+- Numeric metrics: 22–24px with tabular numerals. Tables, counts, dates, and projections
+  use tabular numerals when aligned. Table headings: 12px, muted. No all-caps section labels.
 - Spacing scale: 4, 8, 12, 16, 24, 32, 48, 64px. Use 8–12px within control groups,
-  16–24px within sections, and 32px between major sections.
-- Panel padding: 24px desktop / 16px narrow. Page gutters: 32px desktop / 16px narrow.
+  and 16px between panels.
+- Panel padding: 20px desktop / 16px narrow. Page gutters: 32px desktop / 16px narrow.
   Default content max-width 1200px; dense analytical views may reach 1440px with the
   same header, gutters, and title alignment. Reading/form text stays around 65–75 characters.
-- Radii: controls 6px; panels/dialogs 10px; badges 4px; progress tracks fully rounded.
-  Rounded pills are reserved for genuinely toggleable chips, not every label.
+- Radii: controls 4px (`--radius`); panels/dialogs 6px (`--radius-lg`); badges 3px; progress
+  tracks fully rounded. No pills.
+- Related numbers share one `.strip`, divided by hairlines, instead of a box each.
+- Filters look like sidebar rows: quiet text, with only the selected one filled.
 - Use borders and spacing rather than repeated shadows. Only overlays need elevation.
 
 ## Shared component contracts
@@ -82,7 +85,7 @@ screens differently for import, settings, or planning.
 | Component | Consistent treatment and behavior |
 | --- | --- |
 | Button | Primary blue, secondary outlined, quiet/ghost, destructive, link; same type and radius everywhere |
-| Button sizing | Default and icon hit area at least 44px; compact visual content may sit inside that area; labels wrap on narrow screens |
+| Control sizing | `--control`: 34px with a mouse, 44px on touch or narrow screens; 28px inside table rows with a mouse only; labels wrap on narrow screens |
 | Field | Persistent visible label, optional help, associated error, same border/padding/focus; placeholder never replaces label |
 | Page header | One h1, optional concise description, primary page action; action stacks below heading on mobile |
 | Panel | Groups related content; not every number needs its own card; same padding/radius/border |

@@ -283,7 +283,7 @@
           ]}
           rule={false}
           grid={{ x: false, y: true }}
-          props={{ yAxis: { format: numberLabel }, bars: { radius: 4 } }}
+          props={{ yAxis: { format: numberLabel }, bars: { radius: 2 } }}
         >
           {#snippet tooltip()}<Chart.Tooltip />{/snippet}
         </BarChart>
@@ -306,7 +306,7 @@
           ]}
           rule={false}
           grid={{ x: false, y: true }}
-          props={{ yAxis: { format: numberLabel }, bars: { radius: 4 } }}
+          props={{ yAxis: { format: numberLabel }, bars: { radius: 2 } }}
         >
           {#snippet tooltip()}<Chart.Tooltip />{/snippet}
         </BarChart>
@@ -387,7 +387,7 @@
         </ScatterChart>
       </Chart.Container>
       <Collapsible.Root class="chart-data">
-        <Collapsible.Trigger class="min-h-11 text-primary underline"
+        <Collapsible.Trigger class="min-h-(--control) text-primary underline"
           >Browse plotted games</Collapsible.Trigger
         >
         <Collapsible.Content>
@@ -408,7 +408,7 @@
   </Card.Root>
   <Card.Root layout="padded" class="chart-card">
     <Collapsible.Root>
-      <Collapsible.Trigger class="min-h-11 text-primary underline"
+      <Collapsible.Trigger class="min-h-(--control) text-primary underline"
         >View chart data as tables</Collapsible.Trigger
       >
       <Collapsible.Content class="space-y-6 mt-4">
@@ -478,7 +478,7 @@
 <style>
   .trends {
     display: grid;
-    gap: 24px;
+    gap: 16px;
     --color-primary: var(--primary);
     --color-surface-100: var(--card);
     --color-surface-200: var(--border);
@@ -495,19 +495,14 @@
     gap: 16px;
     margin-bottom: 16px;
   }
-  .chart-heading h2 {
-    font-size: 24px;
-    font-weight: 600;
-    margin: 0;
-  }
   .chart-heading p {
     font-size: 14px;
     color: var(--muted-foreground);
-    margin: 7px 0 0;
+    margin: 2px 0 0;
     line-height: 1.5;
   }
   .chart-heading > strong {
-    font-size: 23px;
+    font-size: 18px;
     font-variant-numeric: tabular-nums;
     text-align: right;
   }
@@ -516,7 +511,7 @@
     font-weight: 400;
     color: var(--muted-foreground);
     display: block;
-    margin-top: 5px;
+    margin-top: 0;
   }
   :global(.chart) {
     height: 250px;
@@ -532,7 +527,7 @@
   .chart-pair {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 24px;
+    gap: 16px;
   }
   .tip {
     padding: 10px 12px;
@@ -540,7 +535,7 @@
     background: var(--popover);
     color: var(--foreground);
     border: 1px solid var(--border);
-    border-radius: 7px;
+    border-radius: var(--radius);
     box-shadow: 0 4px 15px #0003;
   }
   .tip strong {
@@ -579,7 +574,7 @@
   }
   .heat-cell {
     height: 25px;
-    border-radius: 4px;
+    border-radius: 2px;
   }
   .empty {
     padding: 40px 10px;
@@ -642,9 +637,6 @@
     }
   }
   @media (max-width: 500px) {
-    .chart-heading > strong {
-      font-size: 19px;
-    }
     :global(.chart) {
       height: 220px;
     }

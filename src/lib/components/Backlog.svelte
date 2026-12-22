@@ -56,7 +56,7 @@
     Owned games sorted by how you’ve left them, as of {formatDate(data.collected_at)}.
   </p>
 
-  <div class="tiles">
+  <div class="strip">
     <Card.Root size="sm">
       <Card.Header>
         <Card.Description>Never launched</Card.Description>
@@ -263,7 +263,7 @@
   .backlog-pair {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px;
+    gap: 16px;
     align-items: start;
   }
   @media (max-width: 1000px) {

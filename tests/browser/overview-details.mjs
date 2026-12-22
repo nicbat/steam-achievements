@@ -15,11 +15,11 @@ try {
   await banner.waitFor();
   assert.match(await banner.innerText(), /Use my profile/);
   const stats = p.locator('main .stats');
-  for (const label of ['Average completion', 'Perfect games', 'Achievements', 'Time played', 'Owned games', 'Games with achievements']) {
+  for (const label of ['Average completion', 'Perfect games', 'Achievements', 'Time played', 'Owned games', 'With achievements']) {
     await stats.getByRole('heading', { name: label, exact: true }).waitFor();
   }
   assert.equal(await stats.getByRole('heading', { name: 'Owned games', exact: true }).locator('xpath=..').locator('strong').innerText(), '203');
-  assert.equal(await stats.getByRole('heading', { name: 'Games with achievements', exact: true }).locator('xpath=..').locator('strong').innerText(), '154');
+  assert.equal(await stats.getByRole('heading', { name: 'With achievements', exact: true }).locator('xpath=..').locator('strong').innerText(), '154');
   // Exact average: decimals shown (truncated, not rounded), with the full value in a tooltip.
   const mean = stats.locator('.mean').first();
   assert.equal(await mean.innerText(), '32.93%');

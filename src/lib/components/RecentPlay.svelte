@@ -20,7 +20,7 @@
     {formatDate(data.collected_at)}.
   </p>
 
-  <div class="tiles">
+  <div class="strip">
     <Card.Root size="sm">
       <Card.Header>
         <Card.Description>Time played</Card.Description>

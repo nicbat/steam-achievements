@@ -584,7 +584,7 @@
     width: 20px;
     height: 20px;
     border: 1px solid var(--input);
-    border-radius: 4px;
+    border-radius: var(--radius);
     font-size: 12px;
     font-variant-numeric: tabular-nums;
   }
@@ -608,13 +608,14 @@
     gap: 14px;
   }
   .import-head h2 {
+    font-size: 20px;
     line-height: 1.25;
   }
   .import-head :global(.import-avatar) {
     width: 48px;
     height: 48px;
     flex-shrink: 0;
-    border-radius: 4px;
+    border-radius: var(--radius);
   }
   .import-stack :global(.import-notice) {
     border-color: var(--gold);
@@ -627,7 +628,7 @@
   }
   .artwork-placeholder,
   .import-skeleton span {
-    border-radius: 3px;
+    border-radius: var(--radius);
     background: var(--secondary);
     animation: breathe 1.4s ease-in-out infinite alternate;
   }
@@ -676,7 +677,7 @@
     display: grid;
     align-items: center;
     padding: 8px 12px;
-    border-radius: 4px;
+    border-radius: var(--radius);
     background: color-mix(in srgb, var(--gold) 8%, transparent);
     font-size: 14px;
   }
@@ -697,7 +698,7 @@
   .import-find :global(.import-find-icon) {
     width: 44px;
     height: 44px;
-    border-radius: 3px;
+    border-radius: var(--radius);
   }
   .import-find-rate {
     min-width: 0;

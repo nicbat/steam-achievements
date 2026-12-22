@@ -171,10 +171,10 @@
 
 <style>
   :global(.plan-panel) {
-    padding: 24px;
+    padding: 20px;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 12px;
     min-width: 0;
   }
   header,
@@ -186,12 +186,11 @@
     gap: 10px;
   }
   h2 {
-    margin: 4px 0;
-    font-size: 24px;
+    font-size: 18px;
   }
   h3 {
     font-size: 14px;
-    margin: 20px 0 8px;
+    margin: 14px 0 4px;
   }
   small,
   .muted,
@@ -202,12 +201,16 @@
     font-size: 14px;
   }
   :global(.plan-projection) {
+    /* Sits inside the plan's own panel, so it needs no box of its own. */
+    padding: 0;
+    border: 0;
+    background: none;
     display: flex;
     gap: 16px;
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
-    font-size: 30px;
+    font-size: 24px;
   }
   :global(.plan-projection) strong {
     color: var(--primary);
@@ -222,7 +225,7 @@
   }
   .plan-item {
     font-size: 14px;
-    padding: 9px 0;
+    padding: 6px 0;
     border-bottom: 1px solid var(--border);
   }
   :global(.remove) {

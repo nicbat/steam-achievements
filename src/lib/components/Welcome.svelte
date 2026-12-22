@@ -100,7 +100,7 @@
 
   {@render importer?.()}
 
-  <div class="welcome-features">
+  <div class="welcome-features strip">
     {#each features as feature (feature.title)}
       <Card.Root size="sm">
         <Card.Header>

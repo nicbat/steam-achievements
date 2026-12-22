@@ -52,7 +52,7 @@
 
 <section class="companion">
   {#if stats.total}
-    <div class="tiles">
+    <div class="strip">
       <Card.Root size="sm">
         <Card.Header>
           <Card.Description>Last 30 days</Card.Description>
@@ -106,7 +106,7 @@
               series={[{ key: 'count', label: 'Unlocks', value: 'count', color: 'var(--primary)' }]}
               rule={false}
               grid={{ x: false, y: true }}
-              props={{ yAxis: { format: numberLabel }, bars: { radius: 4 } }}
+              props={{ yAxis: { format: numberLabel }, bars: { radius: 2 } }}
             >
               {#snippet tooltip()}<Chart.Tooltip />{/snippet}
             </BarChart>
@@ -132,7 +132,7 @@
               props={{
                 xAxis: { format: hourTick },
                 yAxis: { format: numberLabel },
-                bars: { radius: 3 }
+                bars: { radius: 2 }
               }}
             >
               {#snippet tooltip()}<Chart.Tooltip />{/snippet}
@@ -260,7 +260,7 @@
   .activity-lists {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px;
+    gap: 16px;
     align-items: start;
   }
   :global(.activity-chart) {
@@ -273,7 +273,7 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 8px 0;
+    padding: 6px 0;
     border-bottom: 1px solid var(--border);
   }
   .recent-unlocks li:last-child {
@@ -299,7 +299,7 @@
     width: 32px;
     height: 32px;
     flex-shrink: 0;
-    border-radius: 5px;
+    border-radius: 3px;
   }
   @media (max-width: 1000px) {
     .activity-charts,

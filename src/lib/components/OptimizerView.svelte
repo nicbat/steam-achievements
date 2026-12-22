@@ -272,7 +272,7 @@
             max={100}
             value={floor}
             onValueChange={setFloor}
-            class="min-h-11 mt-2"
+            class="min-h-(--control) mt-2"
           />
         </div>
         <div class="slider-field">
@@ -284,7 +284,7 @@
             max={100}
             value={target}
             onValueChange={setTarget}
-            class="min-h-11 mt-2"
+            class="min-h-(--control) mt-2"
           />
         </div>
         <Button variant="outline" onclick={() => setTarget(base.displayed)}
@@ -390,7 +390,7 @@
   </Card.Root>
 
   <Collapsible.Root
-    ><Collapsible.Trigger class="min-h-11 text-sm text-primary underline"
+    ><Collapsible.Trigger class="min-h-(--control) text-sm text-primary underline"
       >How projections work</Collapsible.Trigger
     ><Collapsible.Content class="muted text-sm"
       >Individual impacts use your current library. The projection combines your
@@ -402,7 +402,7 @@
 <style>
   .optimizer {
     display: grid;
-    gap: 24px;
+    gap: 16px;
   }
   :global(.optimizer-summary) {
     display: flex;
@@ -419,9 +419,9 @@
   }
   :global(.optimizer-summary) strong {
     display: block;
-    font-size: 32px;
-    letter-spacing: -0.7px;
-    margin-top: 8px;
+    font-size: 24px;
+    letter-spacing: -0.5px;
+    margin-top: 2px;
   }
   :global(.optimizer-summary) p {
     margin-left: auto;
@@ -444,25 +444,20 @@
   }
   .arrow {
     color: var(--muted-foreground);
-    font-size: 24px;
+    font-size: 20px;
   }
   .columns {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 24px;
+    gap: 16px;
     align-items: start;
-  }
-  h2 {
-    font-size: 22px;
-    font-weight: 650;
-    margin: 0;
   }
   .optimizer :global(.count) {
     font-size: 14px;
     color: var(--muted-foreground);
   }
   .suggestion {
-    padding: 16px 0;
+    padding: 10px 0;
     border-top: 1px solid var(--border);
   }
   .suggestion-head {
@@ -494,7 +489,7 @@
     font-size: 14px;
     line-height: 1.5;
     color: var(--muted-foreground);
-    margin: 4px 0 0;
+    margin: 2px 0 0;
     white-space: normal;
   }
   .achievement-name {
@@ -502,14 +497,14 @@
     font-size: 14px;
   }
   .optimizer :global(.remaining) {
-    margin-top: 8px;
+    margin-top: 4px;
     color: var(--muted-foreground);
   }
   .optimizer :global(.remaining tr) {
     border: 0;
   }
   .optimizer :global(.remaining td) {
-    padding-block: 4px;
+    padding-block: 2px;
   }
   .sliders {
     display: flex;

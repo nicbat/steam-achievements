@@ -175,7 +175,7 @@
     {#each filters as f}<ToggleGroup.Item value={f.value}>{f.label}</ToggleGroup.Item>{/each}
   </ToggleGroup.Root>
   <Collapsible.Root
-    ><Collapsible.Trigger class="min-h-11 text-sm text-primary underline"
+    ><Collapsible.Trigger class="min-h-(--control) text-sm text-primary underline"
       >What is impact?</Collapsible.Trigger
     ><Collapsible.Content class="text-sm muted"
       >The change in your completion average from one more unlock, including your plan.</Collapsible.Content

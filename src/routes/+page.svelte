@@ -564,6 +564,7 @@
               navigate(dataset.active ? 'overview' : 'import');
             }}>{dataset.active ? 'Return to saved library' : 'Use my profile'}</Button
           >{/if}{#if data}<Button
+            variant="outline"
             onclick={() => {
               if (docked) navigate('plan');
               else planOpen = true;

@@ -32,7 +32,10 @@ Follow-up branches (all pushed; no PRs opened yet):
   import flow (steps, notices for problems, a wall of game art that lights up as games are
   checked, live totals and rarest find, results at the end). `node
   scripts/simulate-import.mjs` replays a full import with Steam faked; add `--watch` to drive
-  it. The wider shape direction (stat strip, corners, filters) awaits the owner's choice.
+  it.
+- `ui/quiet-surfaces` (from `ui/component-shapes`): the owner's chosen shape direction on
+  every page: thin borders, small corners, number strips, compact controls and rows. Sizes
+  and radii come from tokens in `src/app.css`; see the style guide.
 
 Vercel creates PR previews automatically. Production rollout has not been verified in
 this audit. Do not equate a preview, build or test pass with public-import readiness.

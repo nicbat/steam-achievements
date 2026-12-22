@@ -36,7 +36,7 @@
         >
       </div>
       <Collapsible.Root
-        ><Collapsible.Trigger class="min-h-11 text-sm text-primary underline"
+        ><Collapsible.Trigger class="min-h-(--control) text-sm text-primary underline"
           >Backup details</Collapsible.Trigger
         ><Collapsible.Content class="space-y-2 text-sm muted"
           ><p>
@@ -67,7 +67,7 @@
       ></Card.Header
     ><Card.Content
       >{#if Object.keys(dataset.plans).length}<Collapsible.Root
-          ><Collapsible.Trigger class="min-h-11 text-sm text-primary underline"
+          ><Collapsible.Trigger class="min-h-(--control) text-sm text-primary underline"
             >Plans by profile</Collapsible.Trigger
           ><Collapsible.Content
             >{#each Object.entries(dataset.plans) as [sid, items]}<p

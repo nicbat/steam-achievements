@@ -71,7 +71,7 @@
       detail: ''
     },
     {
-      label: 'Games with achievements',
+      label: 'With achievements',
       value: data.totals.games_with_achievements.toLocaleString(),
       detail: ''
     }
@@ -97,7 +97,7 @@
       rel="noreferrer">Steam profile ↗</Button
     >
   </header>
-  <div class="stats">
+  <div class="stats strip">
     {#each stats as stat}<Card.Root layout="padded" class={stat.accent ? 'stat accent' : 'stat'}>
         <h2>{stat.label}</h2>
         <strong
@@ -225,7 +225,9 @@
 <style>
   .overview {
     display: grid;
-    gap: 24px;
+    gap: 16px;
+    /* The docked plan narrows this page without narrowing the window. */
+    container-type: inline-size;
   }
   .profile {
     display: flex;
@@ -233,18 +235,17 @@
     gap: 16px;
   }
   :global(.avatar) {
-    width: 64px;
-    height: 64px;
-    border-radius: 12px;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius);
   }
   .profile h2 {
     margin: 0;
-    font-size: 26px;
+    font-size: 18px;
     font-weight: 650;
-    letter-spacing: -0.6px;
   }
   .profile p {
-    margin: 6px 0 0;
+    margin: 2px 0 0;
     color: var(--muted-foreground);
     font-size: 14px;
   }
@@ -254,20 +255,19 @@
   :global(.steam-link) {
     margin-left: auto;
   }
-  .stats {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
+  .stats :global(.stat) {
+    gap: 4px;
+    padding: 14px 16px;
   }
   .stats h2 {
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
     color: var(--muted-foreground);
     margin: 0;
   }
   .stats strong {
-    font-size: 29px;
-    letter-spacing: -1px;
+    font-size: 24px;
+    letter-spacing: -0.5px;
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
   }
@@ -275,12 +275,12 @@
     color: var(--primary);
   }
   .overview-note {
-    margin: -8px 0 0;
-    font-size: 14px;
+    margin: -4px 0 0;
+    font-size: 13px;
     color: var(--muted-foreground);
   }
   .stats p {
-    font-size: 14px;
+    font-size: 13px;
     color: var(--muted-foreground);
     margin: 0;
   }
@@ -318,23 +318,18 @@
   .section-head {
     display: flex;
     justify-content: space-between;
-    margin-bottom: 16px;
-  }
-  .section-head h2 {
-    margin: 0;
-    font-size: 24px;
-    font-weight: 600;
+    margin: 8px 0 12px;
   }
   .almost-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
+    gap: 12px;
   }
   :global(.game-card) {
     overflow: hidden;
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 9px;
+    border-radius: var(--radius-lg);
     padding: 0;
     text-align: left;
     color: inherit;
@@ -348,7 +343,7 @@
     display: flex;
   }
   .game-info {
-    padding: 14px;
+    padding: 12px;
   }
   .game-info strong {
     display: block;
@@ -363,19 +358,14 @@
     justify-content: space-between;
     font-size: 14px;
     color: var(--muted-foreground);
-    margin: 12px 0 8px;
+    margin: 4px 0 8px;
   }
   :global(.achievement-artwork) {
     width: 36px;
     height: 36px;
     flex-shrink: 0;
-    border-radius: 5px;
+    border-radius: 3px;
     object-fit: cover;
-  }
-  .overview :global([data-slot='card-title'] h2) {
-    margin: 0;
-    font-size: 22px;
-    font-weight: 650;
   }
   .rare-achievement {
     display: flex;
@@ -408,13 +398,21 @@
     color: var(--muted-foreground);
     padding: 24px;
     border: 1px dashed var(--border);
-    border-radius: 9px;
+    border-radius: var(--radius-lg);
     font-size: 14px;
   }
-  @media (max-width: 800px) {
+  @container (max-width: 960px) {
+    .stats {
+      grid-auto-flow: row;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  @container (max-width: 560px) {
     .stats {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
+  }
+  @media (max-width: 800px) {
     .almost-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -424,10 +422,7 @@
       flex-wrap: wrap;
     }
     :global(.steam-link) {
-      margin-left: 80px;
-    }
-    .stats strong {
-      font-size: 25px;
+      margin-left: 64px;
     }
     .almost-grid {
       grid-template-columns: 1fr;

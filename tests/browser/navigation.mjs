@@ -71,6 +71,16 @@ try {
   });
   assert.deepEqual(focus, { focused: true, shadow: 'none', offset: -3 });
 
+  // Controls are compact with a mouse and never below 44px on a phone, including in table rows.
+  await nav.getByRole('button', { name: 'Library', exact: true }).click();
+  const heights = () => p.locator('main').locator('[data-slot=button], [data-slot=input], [data-slot=select-trigger], [data-slot=toggle-group-item]')
+    .evaluateAll(all => all.filter(e => e.offsetHeight).map(e => e.offsetHeight));
+  await p.getByLabel('Search games', { exact: true }).waitFor();
+  assert.ok(Math.max(...await heights()) <= 36, `desktop controls reach ${Math.max(...await heights())}px`);
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.waitForTimeout(400); // Filters animate to their touch size when the window changes.
+  assert.ok(Math.min(...await heights()) >= 44, `phone controls shrink to ${Math.min(...await heights())}px`);
+
   assert.deepEqual(ui.errors, []);
   console.log('Sidebar navigation: selection visible without hover; phone sheet opens, navigates and closes at 390px and 320px.');
 } finally {
