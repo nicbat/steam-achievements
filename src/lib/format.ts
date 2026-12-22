@@ -1,8 +1,15 @@
+// Creating a formatter is slow, so rows share one.
+const shortDate = new Intl.DateTimeFormat(undefined, {
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+});
+
 export function formatDate(iso: string | null): string {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  return shortDate.format(d);
 }
 
 export function formatDateTime(iso: string | null): string {

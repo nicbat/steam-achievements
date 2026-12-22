@@ -13,6 +13,7 @@
   import { Button } from '#lib/components/ui/button/index.js';
   import type { SteamData, Game } from '../../types';
   import { flooredRate } from '../steam';
+  import { compareNames } from '../derive';
   import { formatDate, hoursFromMin } from '../format';
   import { itemKey, lockedItems, type PlanItem } from '../plan';
   let {
@@ -69,12 +70,12 @@
       )
       .sort((a, b) => {
         let value = 0;
-        if (sort === 'name') value = a.name.localeCompare(b.name);
+        if (sort === 'name') value = compareNames(a.name, b.name);
         if (sort === 'playtime') value = a.playtime_forever_min - b.playtime_forever_min;
         if (sort === 'completion') value = completion(a) - completion(b);
         if (sort === 'last')
           value = (Date.parse(a.last_played ?? '') || 0) - (Date.parse(b.last_played ?? '') || 0);
-        return (ascending ? value : -value) || a.name.localeCompare(b.name);
+        return (ascending ? value : -value) || compareNames(a.name, b.name);
       });
   });
   let pages = $derived(Math.max(1, Math.ceil(rows.length / pageSize)));

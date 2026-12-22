@@ -36,6 +36,9 @@ Follow-up branches (all pushed; no PRs opened yet):
 - `ui/quiet-surfaces` (from `ui/component-shapes`): the owner's chosen shape direction on
   every page: thin borders, small corners, number strips, compact controls and rows. Sizes
   and radii come from tokens in `src/app.css`; see the style guide.
+- `perf/interaction-speed` (from `ui/quiet-surfaces`): library data is `$state.raw`, so it must
+  be replaced, never edited in place. Optimizer sliders save once they settle, impact is
+  computed per row in constant time, and Achievements search reuses the sorted list.
 
 Vercel creates PR previews automatically. Production rollout has not been verified in
 this audit. Do not equate a preview, build or test pass with public-import readiness.

@@ -4,7 +4,7 @@ import test from 'node:test';
 import ts from 'typescript';
 async function moduleUrl(file, deps={}) { let {outputText}=ts.transpileModule(await readFile(new URL(file,import.meta.url),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2021,module:ts.ModuleKind.ESNext}});for(const [name,url]of Object.entries(deps))outputText=outputText.replace(JSON.stringify(name),JSON.stringify(url)).replace(`'${name}'`,JSON.stringify(url));return `data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`; }
 const steam=await moduleUrl('../src/lib/steam.ts');
-const {projectAverage,parsePlanJson,computeImpactByApp}=await import(await moduleUrl('../src/lib/plan.ts',{'./steam':steam}));
+const {projectAverage,parsePlanJson,computeImpactByApp,impactCalculator,lockedItems}=await import(await moduleUrl('../src/lib/plan.ts',{'./steam':steam}));
 const game={appid:1,name:'Game',has_achievements:true,achievements_total:4,achievements_unlocked:1,achievements:[{api_name:'done',unlocked:true},{api_name:'next',unlocked:false},{api_name:'third',unlocked:false},{api_name:'fourth',unlocked:false}]};
 const item=apiName=>({kind:'achievement',appid:1,game:'Game',apiName,name:apiName});
 test('projection ignores duplicates, unlocked and missing targets after refresh',()=>{assert.equal(projectAverage([game],[item('next'),item('next'),item('done'),item('missing')]).mean,50);});
@@ -24,4 +24,21 @@ test('per-game impact matches the change one more unlock makes to the average', 
   // Planned unlocks are taken into account.
   assert.equal(computeImpactByApp(games, [item('next')]).get(1), 12.5);
   assert.equal(computeImpactByApp(games, [item('next'), item('third'), item('fourth')]).get(1), 0);
+});
+
+test('the fast impact calculator matches a full projection for every sample game', async () => {
+  const { games } = JSON.parse(await readFile(new URL('../public/demo.json', import.meta.url), 'utf8'));
+  const impact = impactCalculator(games);
+  const mean = projectAverage(games, []).mean;
+  let compared = 0;
+  for (const g of games) {
+    const locked = lockedItems(g);
+    if (!g.has_achievements || !locked.length) continue;
+    for (const added of [locked.slice(0, 1), locked]) {
+      const expected = projectAverage(games, added).mean - mean;
+      assert.ok(Math.abs(impact(g, added.length) - expected) < 1e-9, `${g.name} +${added.length}`);
+      compared++;
+    }
+  }
+  assert.ok(compared > 100);
 });

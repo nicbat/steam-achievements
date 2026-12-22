@@ -11,7 +11,7 @@
   import { Input } from '#lib/components/ui/input/index.js';
   import { Button } from '#lib/components/ui/button/index.js';
   import type { SteamData } from '../../types';
-  import { flattenAchievements, type AchievementRow } from '../derive';
+  import { compareNames, flattenAchievements, type AchievementRow } from '../derive';
   import { computeImpactByApp, itemKey, type PlanItem } from '../plan';
   import { formatDate, pctRate, signed2, signed5 } from '../format';
 
@@ -47,39 +47,51 @@
   let all = $derived(flattenAchievements(data));
   let impact = $derived(computeImpactByApp(data.games, items));
   let planned = $derived(new Set(items.map(itemKey)));
+  // Sorting thousands of rows is the slow part, so searching and filtering reuse the order.
+  let sorted = $derived.by(() => {
+    // Read reactive values once; the comparator below runs tens of thousands of times.
+    const order = sort;
+    const direction = ascending ? 1 : -1;
+    const impacts = order === 'impact' ? impact : new Map<number, number>();
+    return all
+      .map((row) => ({
+        row,
+        text: `${row.name}\n${row.game}\n${row.description ?? ''}`.toLowerCase(),
+        time: Date.parse(row.unlockTime ?? '') || 0
+      }))
+      .sort((x, y) => {
+        const a = x.row;
+        const b = y.row;
+        let value = 0;
+        if (order === 'game') value = compareNames(a.game, b.game);
+        if (order === 'name') value = compareNames(a.name, b.name);
+        if (order === 'rarity') {
+          if (a.globalRate == null && b.globalRate != null) return 1;
+          if (b.globalRate == null && a.globalRate != null) return -1;
+          value = (a.globalRate ?? 0) - (b.globalRate ?? 0);
+        }
+        if (order === 'impact')
+          value =
+            (a.unlocked ? -Infinity : (impacts.get(a.appid) ?? -Infinity)) -
+            (b.unlocked ? -Infinity : (impacts.get(b.appid) ?? -Infinity));
+        if (order === 'date') value = x.time - y.time;
+        return direction * value || compareNames(a.game, b.game) || compareNames(a.name, b.name);
+      });
+  });
   let rows = $derived.by(() => {
     const q = query.trim().toLowerCase();
-    const result = all.filter(
-      (a) =>
-        (!q ||
-          a.name.toLowerCase().includes(q) ||
-          a.game.toLowerCase().includes(q) ||
-          (a.description ?? '').toLowerCase().includes(q)) &&
-        (filter === 'all' ||
-          (filter === 'unlocked' && a.unlocked) ||
-          (filter === 'locked' && !a.unlocked) ||
-          (filter === 'rare' && a.globalRate != null && a.globalRate < 5) ||
-          (filter === 'recent' && a.unlocked && !!a.unlockTime))
-    );
-    return result.sort((a, b) => {
-      let value = 0;
-      if (sort === 'game') value = a.game.localeCompare(b.game);
-      if (sort === 'name') value = a.name.localeCompare(b.name);
-      if (sort === 'rarity') {
-        if (a.globalRate == null && b.globalRate != null) return 1;
-        if (b.globalRate == null && a.globalRate != null) return -1;
-        value = (a.globalRate ?? 0) - (b.globalRate ?? 0);
-      }
-      if (sort === 'impact')
-        value =
-          (a.unlocked ? -Infinity : (impact.get(a.appid) ?? -Infinity)) -
-          (b.unlocked ? -Infinity : (impact.get(b.appid) ?? -Infinity));
-      if (sort === 'date')
-        value = (Date.parse(a.unlockTime ?? '') || 0) - (Date.parse(b.unlockTime ?? '') || 0);
-      return (
-        (ascending ? value : -value) || a.game.localeCompare(b.game) || a.name.localeCompare(b.name)
-      );
-    });
+    const shown = filter;
+    return sorted
+      .filter(
+        ({ row: a, text }) =>
+          (!q || text.includes(q)) &&
+          (shown === 'all' ||
+            (shown === 'unlocked' && a.unlocked) ||
+            (shown === 'locked' && !a.unlocked) ||
+            (shown === 'rare' && a.globalRate != null && a.globalRate < 5) ||
+            (shown === 'recent' && a.unlocked && !!a.unlockTime))
+      )
+      .map(({ row }) => row);
   });
   let pages = $derived(Math.max(1, Math.ceil(rows.length / pageSize)));
   let currentPage = $derived(Math.min(page, pages - 1));

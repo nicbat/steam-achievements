@@ -73,9 +73,11 @@
     optimizerTarget?: number;
     planPinned?: boolean;
   }>({});
-  let dataset = $state<Dataset>(emptyDataset()),
-    unsaved = $state<Dataset | null>(null),
-    demoData = $state<SteamData | null>(null),
+  // Libraries hold thousands of achievements and are only ever replaced whole. Raw state
+  // avoids wrapping every one of them in a reactive proxy, which slows every page.
+  let dataset = $state.raw<Dataset>(emptyDataset()),
+    unsaved = $state.raw<Dataset | null>(null),
+    demoData = $state.raw<SteamData | null>(null),
     demoItems = $state<PlanItem[]>([]);
   let pendingWrites = $state(0);
   let ready = $state(false),
@@ -91,13 +93,13 @@
     capabilityKnown = $state(false);
   let session = $state.raw<DatasetSession | null>(null),
     controller = $state.raw<ImportController | null>(null);
-  let importView = $state<ImportView>({
+  let importView = $state.raw<ImportView>({
     stage: 'idle',
     reason: '',
     checkpoint: null,
     saving: false
   });
-  let preview = $state<{
+  let preview = $state.raw<{
       kind: 'backup' | 'collector';
       dataset: Dataset;
       name: string;
@@ -733,7 +735,7 @@
               {items}
               preferences={demo ? demoPreferences : effective.preferences}
               onPreferences={(patch) => {
-                if (demo) demoPreferences = patch;
+                if (demo) demoPreferences = { ...demoPreferences, ...patch };
                 else
                   void change((d) => {
                     Object.assign(d.preferences, patch);

@@ -1,5 +1,5 @@
 import type { Game, SteamData } from '../types';
-import { flooredRate, averageCompletion, type AverageResult } from './steam';
+import { flooredRate, averageCompletion, countedGames, type AverageResult } from './steam';
 
 // A plan is a flat set of individual achievement moves. "Take a game to 100%"
 // is just every one of its locked achievements added at once (see lockedItems),
@@ -113,6 +113,30 @@ export function marginalImpactMany(
   const before = projectAverage(games, items).mean;
   const after = projectAverage(games, [...items, ...candidates]).mean;
   return after - before;
+}
+
+/**
+ * Points added to the average by unlocking `added` more achievements in one game.
+ * Totals the library once, so each call is constant time however many rows ask.
+ */
+export function impactCalculator(games: Game[]): (game: Game, added: number) => number {
+  let sum = 0;
+  let n = 0;
+  for (const g of countedGames(games)) {
+    sum += flooredRate(g.achievements_unlocked, g.achievements_total);
+    n++;
+  }
+  return (game, added) => {
+    if (!game.has_achievements || added <= 0) return 0;
+    const unlocked = game.achievements_unlocked;
+    const after = flooredRate(
+      Math.min(game.achievements_total, unlocked + added),
+      game.achievements_total
+    );
+    if (unlocked >= 1) return (after - flooredRate(unlocked, game.achievements_total)) / n;
+    // Starting a game adds it to the average.
+    return (sum + after) / (n + 1) - (n ? sum / n : 0);
+  };
 }
 
 // --- export / import ------------------------------------------------------

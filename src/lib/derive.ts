@@ -14,6 +14,9 @@ export interface AchievementRow {
   icon: string | null; // resolved icon (unlocked vs gray)
 }
 
+/** One shared collator: far faster than localeCompare when sorting thousands of names. */
+export const compareNames = new Intl.Collator().compare;
+
 export function flattenAchievements(data: SteamData): AchievementRow[] {
   const rows: AchievementRow[] = [];
   for (const g of data.games) {

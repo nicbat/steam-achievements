@@ -46,6 +46,26 @@ try {
   await finder.getByRole('button', { name: 'Use my average' }).click();
   await finder.getByText(/Target game completion\s*32%/).waitFor();
 
+  // The finder starts short and opens on request.
+  const matches = Number((await finder.locator('.count').innerText()).match(/\d+/)[0]);
+  assert.ok(matches > 10, 'the sample has enough matches to shorten');
+  assert.equal(await finder.locator('tbody tr').count(), 10);
+  await finder.getByRole('button', { name: `Show all ${matches}` }).click();
+  assert.equal(await finder.locator('tbody tr').count(), matches);
+  await finder.getByRole('button', { name: 'Show fewer' }).click();
+
+  // Slider moves show at once, survive leaving before they are saved, and keep the plan pinned.
+  await nav('My plan');
+  await p.getByRole('button', { name: 'Pin on desktop' }).click();
+  await nav('Optimizer');
+  await p.getByRole('slider', { name: 'Minimum global unlock rate' }).focus();
+  for (let i = 0; i < 5; i++) await p.keyboard.press('ArrowRight');
+  await finder.getByText(/Minimum global unlock rate\s*30%/).waitFor();
+  await nav('Library');
+  await nav('Optimizer');
+  await finder.getByText(/Minimum global unlock rate\s*30%/).waitFor();
+  await p.getByRole('button', { name: 'Unpin plan' }).click();
+
   // Common achievements: add one.
   const common = card('Common achievements still locked');
   const c = await planCount();

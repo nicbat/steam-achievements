@@ -7,16 +7,18 @@
   import MeanValue from "./MeanValue.svelte";
   import * as Table from "#lib/components/ui/table/index.js";
 
+  import { onDestroy, untrack } from "svelte";
   import type { SteamData, Game, Achievement } from "../../types";
   import { optimize } from "../optimizer";
   import {
+    impactCalculator,
     itemKey,
     lockedItems,
-    marginalImpactMany,
     projectAverage,
     type PlanItem,
   } from "../plan";
   import { averageCompletion, flooredRate } from "../steam";
+  import { compareNames } from "../derive";
   let {
     data,
     items,
@@ -42,14 +44,36 @@
   const gameMap = $derived(
     new Map(data.games.map((game) => [game.appid, game])),
   );
-  const floor = $derived(preferences.optimizerFloor ?? 25);
-  const target = $derived(preferences.optimizerTarget ?? base.displayed);
-  function setFloor(value: number) {
-    onPreferences({ optimizerFloor: value, optimizerTarget: target });
+  // Saving writes the whole library, so slider moves stay here until they settle.
+  type Settings = { optimizerFloor: number; optimizerTarget: number };
+  let moved = $state.raw<Settings | null>(null);
+  let saveTimer: ReturnType<typeof setTimeout> | undefined;
+  const floor = $derived(
+    moved?.optimizerFloor ?? preferences.optimizerFloor ?? 25,
+  );
+  const target = $derived(
+    moved?.optimizerTarget ?? preferences.optimizerTarget ?? base.displayed,
+  );
+  function move(patch: Partial<Settings>) {
+    moved = { optimizerFloor: floor, optimizerTarget: target, ...patch };
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(save, 400);
   }
-  function setTarget(value: number) {
-    onPreferences({ optimizerFloor: floor, optimizerTarget: value });
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = undefined;
+    if (moved) onPreferences(moved);
   }
+  $effect(() => {
+    // Saved settings take over again once they arrive, unless a newer move is waiting.
+    void preferences;
+    untrack(() => {
+      if (saveTimer === undefined) moved = null;
+    });
+  });
+  onDestroy(() => {
+    if (saveTimer !== undefined) save();
+  });
   function asItems(game: Game, achievements: Achievement[]): PlanItem[] {
     return achievements.map((a) => ({
       kind: "achievement",
@@ -68,8 +92,9 @@
   function add(candidates: PlanItem[]) {
     onAdd(candidates.filter((item) => !keys.has(itemKey(item))));
   }
-  function impact(candidates: PlanItem[]) {
-    const n = marginalImpactMany(data.games, [], candidates);
+  const impactOf = $derived(impactCalculator(data.games));
+  function impact(game: Game, added: number) {
+    const n = impactOf(game, added);
     return `${n >= 0 ? "+" : ""}${n.toFixed(2)}`;
   }
   const finder = $derived.by(() =>
@@ -100,8 +125,14 @@
           row.current < target && row.reach >= target && row.candidates.length,
       )
       .sort(
-        (a, b) => b.reach - a.reach || a.game.name.localeCompare(b.game.name),
+        (a, b) => b.reach - a.reach || compareNames(a.game.name, b.game.name),
       ),
+  );
+  // Most libraries match dozens of games; start with the best and let the rest be opened.
+  const FINDER_ROWS = 10;
+  let showAll = $state(false);
+  const shownMatches = $derived(
+    showAll ? finder : finder.slice(0, FINDER_ROWS),
   );
   const nextUnlocks = $derived(
     opt.started.slice(0, 18).flatMap((suggestion) => {
@@ -172,7 +203,7 @@
                 >
                 <p>{suggestion.remaining} left · {suggestion.nowPct}% complete</p>
               </div>
-              <span class="impact">{impact(candidates)}</span>
+              <span class="impact">{impact(game, candidates.length)}</span>
               <Button
                 variant="outline"
                 disabled={planned(candidates) || !candidates.length}
@@ -234,7 +265,7 @@
                     </p>
                   </Table.Cell>
                   <Table.Cell data-label="Impact" class="impact text-right"
-                    >{impact(candidates)}</Table.Cell
+                    >{impact(game, candidates.length)}</Table.Cell
                   >
                   <Table.Cell class="text-right">
                     <Button
@@ -271,7 +302,7 @@
             min={0}
             max={100}
             value={floor}
-            onValueChange={setFloor}
+            onValueChange={(value: number) => move({ optimizerFloor: value })}
             class="min-h-(--control) mt-2"
           />
         </div>
@@ -283,11 +314,11 @@
             min={0}
             max={100}
             value={target}
-            onValueChange={setTarget}
+            onValueChange={(value: number) => move({ optimizerTarget: value })}
             class="min-h-(--control) mt-2"
           />
         </div>
-        <Button variant="outline" onclick={() => setTarget(base.displayed)}
+        <Button variant="outline" onclick={() => move({ optimizerTarget: base.displayed })}
           >Use my average</Button
         >
       </div>
@@ -301,7 +332,7 @@
             </Table.Row>
           </Table.Header>
           <Table.Body>
-            {#each finder as { game, candidates, current, reach } (game.appid)}
+            {#each shownMatches as { game, candidates, current, reach } (game.appid)}
               <Table.Row>
                 <Table.Cell>
                   <Button
@@ -314,7 +345,7 @@
                   </p>
                 </Table.Cell>
                 <Table.Cell data-label="Impact" class="impact text-right"
-                  >{impact(candidates)}</Table.Cell
+                  >{impact(game, candidates.length)}</Table.Cell
                 >
                 <Table.Cell>
                   <div class="controls">
@@ -334,6 +365,15 @@
             {/each}
           </Table.Body>
         </Table.Root>
+        {#if finder.length > FINDER_ROWS}
+          <Button
+            variant="outline"
+            class="mt-3"
+            aria-expanded={showAll}
+            onclick={() => (showAll = !showAll)}
+            >{showAll ? "Show fewer" : `Show all ${finder.length}`}</Button
+          >
+        {/if}
       {:else}<p class="empty">Lower either threshold to find more games.</p>{/if}
     </Card.Content>
   </Card.Root>
@@ -371,7 +411,7 @@
                   >{achievement.global_completion_rate_pct!.toFixed(1)}%</Table.Cell
                 >
                 <Table.Cell data-label="Impact" class="impact text-right"
-                  >{impact(candidates)}</Table.Cell
+                  >{impact(game, candidates.length)}</Table.Cell
                 >
                 <Table.Cell class="text-right">
                   <Button
