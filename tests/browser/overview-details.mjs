@@ -6,7 +6,7 @@ const ui = await launchUi();
 try {
   const p = ui.page;
   await p.route('**/api/steam/**', route => route.fulfill({ json: { enabled: false } }));
-  const banner = p.getByText(/You’re viewing sample data from/);
+  const banner = p.getByText(/You’re exploring a sample library/);
 
   // Sample library: the banner says whose data it is and how to load your own.
   await p.goto('/');

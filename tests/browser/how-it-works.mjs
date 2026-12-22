@@ -12,8 +12,10 @@ try {
   await p.getByText('About this app').waitFor();
   assert.equal(await p.getByText('Worked from your own library').count(), 0);
   // With the sample library, the calculation is explained from the user's own games.
-  await p.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Import / refresh' }).click();
+  await p.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Get started' }).click();
   await p.getByRole('button', { name: 'Explore demo' }).click();
+  // The demo opens Overview once loaded; navigating sooner would be overridden.
+  await p.getByRole('heading', { name: 'Overview', level: 1 }).waitFor();
   await open();
   for (const t of ['Steam’s method, in three steps', 'Worked from your own library', 'Good to know', 'About this app']) await p.getByText(t, { exact: true }).waitFor();
   assert.equal(await p.locator('main table tbody tr').count(), 3);

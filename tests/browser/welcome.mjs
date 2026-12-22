@@ -12,8 +12,11 @@ try {
   // First visit: the welcome introduces the app above the import options.
   await p.goto('/');
   await hero.waitFor();
-  for (const t of ['Steam-exact math', 'Your rarest unlocks', 'The optimizer']) await p.getByRole('heading', { name: t }).waitFor();
-  await p.getByRole('button', { name: 'Open a data file' }).waitFor();
+  for (const t of ['Matches your Steam profile', 'Your habits and backlog', 'What to unlock next']) await p.getByRole('heading', { name: t }).waitFor();
+  // Each action is offered once, and the sidebar doesn't offer a refresh with nothing to refresh.
+  assert.equal(await p.getByRole('button', { name: /Explore .*demo/ }).count(), 1);
+  assert.equal(await p.getByRole('button', { name: 'Open a data file' }).count(), 1);
+  await p.getByRole('navigation', { name: 'Main navigation' }).getByRole('button', { name: 'Get started' }).waitFor();
 
   // "Get your file in 3 steps" opens the collector instructions.
   await p.getByRole('button', { name: 'Get your file in 3 steps' }).click();
@@ -21,7 +24,7 @@ try {
   await p.goto('/');
 
   // The drop area browses for a file when clicked…
-  const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.getByRole('button', { name: /Already have a data file/ }).click()]);
+  const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.getByRole('button', { name: /Open a data file/ }).click()]);
   assert.ok(chooser);
 
   // …and opens a dropped file.
@@ -37,13 +40,18 @@ try {
   await p.getByRole('heading', { name: 'Overview', level: 1 }).waitFor();
   assert.equal(await hero.count(), 0, 'welcome hidden once a library is open');
 
-  // "Explore the live demo" opens the sample library in a fresh browser.
+  // "Explore demo" opens the sample library in a fresh browser.
   const fresh = await ui.context.browser().newContext({ baseURL: process.env.UI_BASE_URL || 'http://127.0.0.1:5188' });
   const q = await fresh.newPage();
   await q.route('**/api/steam/**', route => route.fulfill({ json: { enabled: false } }));
   await q.goto('/');
-  await q.getByRole('button', { name: 'Explore the live demo' }).click();
+  await q.getByRole('button', { name: 'Explore demo' }).click();
   await q.getByRole('heading', { name: 'Overview', level: 1 }).waitFor();
+  // Use my profile leads to the import tools, not back to the introduction.
+  await q.getByRole('button', { name: 'Use my profile' }).click();
+  await q.getByRole('heading', { name: 'Get started', level: 1 }).waitFor();
+  await q.getByRole('button', { name: 'Open a data file' }).waitFor();
+  assert.equal(await q.getByRole('heading', { name: /See where your Steam/ }).count(), 0);
   await fresh.close();
 
   // With a library open, Import / refresh shows only the import tools.

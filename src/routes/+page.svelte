@@ -21,7 +21,8 @@
     CircleHelp,
     History,
     CalendarDays,
-    Archive
+    Archive,
+    Rocket
   } from '@lucide/svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import { Badge } from '#lib/components/ui/badge/index.js';
@@ -138,16 +139,26 @@
     { id: 'import', name: 'Import / refresh', icon: RefreshCw },
     { id: 'about', name: 'How it works', icon: CircleHelp }
   ];
-  // Without a library, only the import, backup and help views are reachable.
-  // First visit, or no library yet and no import underway: introduce the app.
   const impactByApp = $derived(
     data ? computeImpactByApp(data.games, items) : new Map<number, number>()
   );
+  // Someone who has explored the demo has met the app; take them straight to the import tools.
+  let sawDemo = $state(false);
+  // First visit, or no library yet and no import underway: introduce the app.
   const welcoming = $derived(
-    !data && (view === 'import' || view === 'overview') && !importView.checkpoint
+    !data && !sawDemo && (view === 'import' || view === 'overview') && !importView.checkpoint
   );
+  // Without a library there is nothing to refresh: only import, backup and help are reachable.
   const destinations = $derived(
-    views.filter((v) => data || ['import', 'data', 'about'].includes(v.id))
+    data
+      ? views
+      : views
+          .filter((v) => ['import', 'data', 'about'].includes(v.id))
+          .map((v) =>
+            v.id === 'import' && !importView.checkpoint
+              ? { ...v, name: 'Get started', icon: Rocket }
+              : v
+          )
   );
   const trends = () => import('#lib/components/Trends.svelte');
   const activityPage = () => import('#lib/components/Activity.svelte');
@@ -494,6 +505,7 @@
       const sample = await r.json();
       if (!isSteamData(sample)) throw Error('Invalid sample data.');
       demoData = sample;
+      sawDemo = true;
       demoItems = [];
       demoPreferences = {};
       await navigate('overview');
@@ -578,7 +590,7 @@
                   ? 'Collector instructions'
                   : welcoming
                     ? 'Welcome'
-                    : views.find((v) => v.id === view)?.name}
+                    : (destinations.find((v) => v.id === view)?.name ?? 'Get started')}
               </h1>
               {#if data}<p>
                   {data.player.persona_name ?? data.steamid64} · {demo
@@ -675,6 +687,7 @@
               onnew={() => controller?.invalidate()}
               hasSaved={!!dataset.active}
               unsaved={!!unsaved}
+              introduced={welcoming}
             />
             {#if import.meta.env.DEV && dataset.active && !importView.checkpoint}
               <div class="mt-5 space-y-2">
@@ -692,7 +705,9 @@
             {/if}
           {:else if data && view === 'overview'}{#if demo}<Alert.Root class="mb-5"
                 ><Alert.Description
-                  >You’re viewing sample data from <i>my</i> Steam account. Load your own with
+                  >You’re exploring a sample library: a real Steam account shared by the developer. {dataset.active
+                    ? 'Go back to yours with'
+                    : 'Load your own with'}
                   <strong>{dataset.active ? 'Return to saved library' : 'Use my profile'}</strong
                   >.</Alert.Description
                 ></Alert.Root

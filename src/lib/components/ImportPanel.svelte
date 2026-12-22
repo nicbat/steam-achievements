@@ -30,7 +30,8 @@
     onsaved,
     onnew,
     hasSaved = false,
-    unsaved = false
+    unsaved = false,
+    introduced = false
   }: {
     state: ImportView;
     enabled: boolean;
@@ -51,6 +52,8 @@
     onnew: () => void;
     hasSaved?: boolean;
     unsaved?: boolean;
+    /** The welcome above already offers the demo, a file drop and the collector steps. */
+    introduced?: boolean;
   } = $props();
   let input = $state(untrack(() => profile)),
     confirm = $state<'discard' | 'allow' | 'skip' | null>(null),
@@ -89,11 +92,17 @@
             library.
           </Alert.Description>
         </Alert.Root>
-        <div class="row flex-wrap">
-          <Button onclick={onfile}>Open a data file</Button>
-          <Button variant="outline" onclick={oncollector}>Collector instructions</Button>
-          <Button variant="ghost" onclick={ondemo}>Explore demo</Button>
-        </div>
+        {#if introduced}
+          <div class="row flex-wrap">
+            <Button variant="outline" onclick={oncollector}>Collector instructions</Button>
+          </div>
+        {:else}
+          <div class="row flex-wrap">
+            <Button onclick={onfile}>Open a data file</Button>
+            <Button variant="outline" onclick={oncollector}>Collector instructions</Button>
+            <Button variant="ghost" onclick={ondemo}>Explore demo</Button>
+          </div>
+        {/if}
       </Card.Content>
     </Card.Root>
   {:else if !cp && importState.stage !== 'complete'}
@@ -139,10 +148,9 @@
                 disabled={!enabled || inProgress}>Full recheck</Button
               >{:else}<Button type="submit" disabled={!enabled || inProgress}
                 >{importState.stage === 'checking' ? 'Checking profile…' : 'Check profile'}</Button
-              >{/if}<Button variant="outline" onclick={onfile}>Open a data file</Button><Button
-              variant="ghost"
-              onclick={ondemo}>Explore demo</Button
-            >
+              >{/if}{#if !introduced}<Button variant="outline" onclick={onfile}
+                >Open a data file</Button
+              ><Button variant="ghost" onclick={ondemo}>Explore demo</Button>{/if}
           </div>
         </form>
       </Card.Content></Card.Root

@@ -3,7 +3,7 @@
   import * as Card from '#lib/components/ui/card/index.js';
   import Play from '@lucide/svelte/icons/play';
   import Calculator from '@lucide/svelte/icons/calculator';
-  import Gem from '@lucide/svelte/icons/gem';
+  import CalendarDays from '@lucide/svelte/icons/calendar-days';
   import TrendingUp from '@lucide/svelte/icons/trending-up';
   import FileUp from '@lucide/svelte/icons/file-up';
 
@@ -24,24 +24,24 @@
   const features = [
     {
       icon: Calculator,
-      title: 'Steam-exact math',
-      text: 'Completion figured the way Steam does it, so the number here matches your profile.'
+      title: 'Matches your Steam profile',
+      text: 'Average completion is worked out the way Steam does it, with the decimals Steam hides.'
     },
     {
-      icon: Gem,
-      title: 'Your rarest unlocks',
-      text: 'Surface the achievements almost nobody else managed to earn.'
+      icon: CalendarDays,
+      title: 'Your habits and backlog',
+      text: 'When you unlock, what you’ve played lately and what you left unfinished.'
     },
     {
       icon: TrendingUp,
-      title: 'The optimizer',
-      text: 'The exact moves that raise your average most, planned and exportable.'
+      title: 'What to unlock next',
+      text: 'The achievements that raise your average most, saved to a plan you can export.'
     }
   ];
 
-  // Figures from the sample library behind "Explore the live demo", so the preview matches it.
+  // Figures from the sample library behind "Explore demo", so the preview matches it.
   const previewTiles = [
-    { value: '32.93', label: 'Avg completion', tone: 'text-primary' },
+    { value: '32.93%', label: 'Avg completion', tone: 'text-primary' },
     { value: '1,353', label: 'Achievements', tone: 'text-gold' },
     { value: '8', label: 'Perfect games', tone: 'text-success' },
     { value: '203', label: 'Owned games', tone: '' }
@@ -64,7 +64,7 @@
         raise your completion percentage the most.
       </p>
       <div class="welcome-cta">
-        <Button size="lg" onclick={ondemo}><Play aria-hidden="true" />Explore the live demo</Button>
+        <Button size="lg" onclick={ondemo}><Play aria-hidden="true" />Explore demo</Button>
         <Button size="lg" variant="link" onclick={onguide}>Get your file in 3 steps →</Button>
       </div>
     </div>
@@ -84,7 +84,6 @@
             <div class="text-xs font-medium text-muted-foreground">Your rarest unlocks</div>
             {#each previewRows as row (row.name)}
               <div class="flex items-center gap-2 text-sm">
-                <span class="size-5 rounded bg-muted"></span>
                 <span class="flex-1 truncate">{row.name}</span>
                 <span class="text-gold tabular-nums">{row.rate}</span>
               </div>
@@ -124,7 +123,7 @@
     }}
   >
     <FileUp class="size-5" aria-hidden="true" />
-    <span><strong>Already have a data file?</strong> Drop it here, or click to browse.</span>
+    <span><strong>Open a data file</strong> or drop it here.</span>
   </button>
   <p class="welcome-privacy">
     Your library and plans are saved only in this browser. There is no account.
