@@ -31,19 +31,23 @@ not a second production stylesheet to copy into each view.
 
 | Token / purpose | Value | Usage |
 | --- | --- | --- |
-| background | #18212D | App canvas |
-| card / popover | #243244 | Grouped content, menus, dialogs |
-| foreground | #F0F4F8 | Primary text |
-| muted-foreground | #ACBDCE | Secondary text and labels; not disabled opacity |
-| primary | #78C9F2 | Primary actions, links, selected controls, ordinary progress |
-| primary-foreground | #142332 | Text on primary buttons |
-| gold | #E8BE65 | Achievement/completion emphasis, focus outline |
-| border | #4D6279 | Quiet decorative dividers and panel boundaries |
-| input / control-border | #7893A8 | Visible field and outlined-control boundaries |
-| secondary / hover | #34475F | Secondary surfaces and interactive hover |
-| success | #A7DFC0 | Confirmed saved/completed status, always with text |
-| warning | #E8BE65 | Attention needed, always with a reason and action |
-| destructive | #FFB6AD | Errors, destructive actions, unsaved state |
+| background | #171A21 | App canvas (Steam client black-blue) |
+| card / popover | #1B2838 | Grouped content, menus, dialogs (Steam navy) |
+| foreground | #DFE3E6 | Primary text |
+| muted-foreground | #A6B3C0 | Secondary text and labels; not disabled opacity |
+| primary | #66C0F4 | Primary actions, links, selected controls, ordinary progress (Steam blue) |
+| primary-foreground | #0E1A25 | Text on primary buttons |
+| gold | #E5B143 | Achievement/completion emphasis, focus outline |
+| border | #2F4256 | Quiet decorative dividers and panel boundaries (default for every bordered element) |
+| input / control-border | #5B7C99 | Visible field and outlined-control boundaries (3.4:1 on cards) |
+| secondary / hover | #243E53 | Secondary surfaces and interactive hover |
+| success | #A4D007 | Confirmed saved/completed status, always with text (Steam lime) |
+| warning | #E5B143 | Attention needed, always with a reason and action |
+| destructive | #FF8A7A | Errors, destructive actions, unsaved state |
+
+The palette follows the Steam client so the app feels at home next to it; no Steam logos or
+trademarks are used. `<html class="dark">` enables shadcn's dark variants (translucent field
+fills, outline buttons); do not force field backgrounds globally.
 
 Gold denotes achievement emphasis in content; warning components also include a warning
 label/icon and explanation, so gold alone never conveys status. Planned is not unlocked:

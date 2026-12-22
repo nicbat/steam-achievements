@@ -31,10 +31,23 @@ try {
       const appearance = await item.evaluate(element => {
         const style = getComputedStyle(element);
         const icon = element.querySelector('svg').getBoundingClientRect();
-        return { background: style.backgroundColor, color: style.color, iconOffset: icon.left - element.getBoundingClientRect().left };
+        // Resolve the theme tokens the selected item should use, so a palette change keeps this check valid.
+        const probe = document.createElement('span');
+        document.body.append(probe);
+        probe.style.backgroundColor = 'var(--secondary)';
+        probe.style.color = 'var(--foreground)';
+        const expected = getComputedStyle(probe);
+        const tokens = { background: expected.backgroundColor, color: expected.color };
+        probe.remove();
+        return {
+          background: style.backgroundColor,
+          color: style.color,
+          tokens,
+          iconOffset: icon.left - element.getBoundingClientRect().left
+        };
       });
-      assert.equal(appearance.background, 'rgb(52, 71, 95)');
-      assert.equal(appearance.color, 'rgb(240, 244, 248)');
+      assert.equal(appearance.background, appearance.tokens.background, 'selected item uses the secondary surface');
+      assert.equal(appearance.color, appearance.tokens.color, 'selected item uses the foreground text');
       assert.ok(appearance.iconOffset < 16, 'destination content is left-aligned');
       assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       if (phone) {

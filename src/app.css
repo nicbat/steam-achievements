@@ -12,30 +12,31 @@
 
 :root {
   color-scheme: dark;
-  --background: #18212d;
-  --foreground: #f0f4f8;
-  --card: #243244;
-  --card-foreground: #f0f4f8;
-  --popover: #243244;
-  --popover-foreground: #f0f4f8;
-  --primary: #78c9f2;
-  --primary-foreground: #142332;
-  --secondary: #34475f;
-  --secondary-foreground: #f0f4f8;
-  --muted: #34475f;
-  --muted-foreground: #acbdce;
-  --accent: #34475f;
-  --accent-foreground: #f0f4f8;
-  --destructive: #ffb6ad;
-  --border: #4d6279;
-  --input: #7893a8;
-  --ring: #e8be65;
+  /* Steam client palette: blue-black canvas, navy panels, Steam blue actions, lime complete. */
+  --background: #171a21;
+  --foreground: #dfe3e6;
+  --card: #1b2838;
+  --card-foreground: #dfe3e6;
+  --popover: #1b2838;
+  --popover-foreground: #dfe3e6;
+  --primary: #66c0f4;
+  --primary-foreground: #0e1a25;
+  --secondary: #243e53;
+  --secondary-foreground: #dfe3e6;
+  --muted: #243e53;
+  --muted-foreground: #a6b3c0;
+  --accent: #243e53;
+  --accent-foreground: #dfe3e6;
+  --destructive: #ff8a7a;
+  --border: #2f4256;
+  --input: #5b7c99;
+  --ring: #e5b143;
   --radius: 0.375rem;
-  --success: #a7dfc0;
+  --success: #a4d007;
   --chart-1: var(--primary);
   --chart-2: var(--gold);
   --chart-3: var(--success);
-  --gold: #e8be65;
+  --gold: #e5b143;
   /* The sidebar shares the app canvas; selection uses the secondary surface. */
   --sidebar: var(--background);
   --sidebar-foreground: var(--foreground);
@@ -86,6 +87,8 @@
 @layer base {
   * {
     box-sizing: border-box;
+    /* shadcn components draw borders by width only; give them the theme's divider color. */
+    border-color: var(--border);
   }
   body {
     margin: 0;
@@ -569,7 +572,6 @@ button svg {
 [data-slot="input"],
 [data-slot="select-trigger"] {
   color: var(--foreground);
-  background: var(--background);
   border-color: var(--input);
   font-size: 16px;
 }
